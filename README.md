@@ -1,23 +1,26 @@
-# 先知 · The Prophet
+# The Prophet
 
-[阅读摘抄 / Read the collection](https://gmyoung.github.io/the-prophet/)
+[Open the collection](https://gmyoung.github.io/the-prophet/)
 
-纪伯伦《先知》中英摘抄。每次读一句，滚轮、方向键、左右滑动或页脚箭头都可以翻页。点击篇名回到[英文原书](https://www.kahlilgibran.com/images/The%20Prophet%20Ebook%20by%20Kahlil%20Gibran.pdf)的相应页面。
+Three short passages and twelve drawings by Kahlil Gibran share an endless gallery with three new thought experiments. The experiments are independent pieces written for this site. Each opens under its own label.
 
-The sea and the ship are drawn on canvas. Motion can be paused, and starts still when the device requests reduced motion. No backend, account, telemetry or build step is needed.
+Scroll past the ship or choose a section. Use the arrows or swipe sideways to move. Select a piece for a full view and a shareable address. The four squares open the index. The ship returns to the cover. The pause button stops the animation, and the site respects reduced motion.
 
-## 增补
+## Add a piece
 
-在 [js/passages.js](js/passages.js) 末尾添加一条记录。保留原有 id 以免旧链接失效。
+- Add an English passage to [js/passages.js](js/passages.js) with a unique `id`, its `chapter` and the excerpt in `en`. Keep existing IDs intact for saved links.
+- Write a UTF-8 file in [experiments/](experiments/) with one `# Title` heading. Register the filename without its extension as `id` and its heading as `title` in [js/book.js](js/book.js). Use lowercase letters, digits and hyphens. [The Last Ferry](experiments/the-last-ferry.md) is an example.
+- Headings, emphasis, lists, block quotes and HTTP(S) links work. Raw HTML and image embeds are disabled. Only publish writing intended for public access.
+- The twelve plates live in [assets/plates/](assets/plates/). The index follows book order. The main gallery interleaves works automatically.
 
-- `id` 用唯一的英文短名作为链接锚点。
-- `page` 用原始 PDF 阅读器页码，包含封面和插画。
-- `en` 和 `zh` 放原文摘录和中文译文。第一条摘取原句的后半部，首字母大写。
+Keep the separate bilingual reading guide outside this repository.
 
-[js/book.js](js/book.js) 按书页推断篇名。目录和页数随内容更新。无需另画场景。
+## Preview and publish
 
-## 本地预览
+Run `py -m http.server 8778 --bind 127.0.0.1` at the repository root and visit [localhost](http://127.0.0.1:8778/). Modules and Markdown need an HTTP server. There is no build, API key, or runtime package installation. Use Node.js 22 and `node --test` when tests are requested. GitHub Pages serves the root of `main`.
 
-在仓库根目录执行 `py -m http.server 8778 --bind 127.0.0.1`，访问 [localhost](http://127.0.0.1:8778/)。如需运行数据与翻页逻辑测试，使用 Node.js 22 的 `node --test`。GitHub Pages 直接发布 main 分支根目录。
+## Credits
 
-English excerpts from Kahlil Gibran, *The Prophet* (1923). Chinese renderings for this collection. Cormorant Garamond is bundled under the [SIL Open Font License](assets/Cormorant-OFL.txt).
+The text and plates come from the Kahlil Gibran Collective edition of Kahlil Gibran’s *The Prophet* (1923). The first excerpt begins partway through a sentence and capitalizes its first word. The moving sea, ship and letterforms are drawn here in Canvas. The motion and typography take inspiration from [Antoine Wodniack](https://wodniack.dev/).
+
+Bundled locally under their respective licenses are [Anton](assets/anton-LICENSE.txt), [IBM Plex Mono](assets/ibm-plex-mono-LICENSE.txt), [Cormorant Garamond](assets/Cormorant-OFL.txt) and [markdown-it 15.1.0](assets/vendor/LICENSE).

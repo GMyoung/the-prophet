@@ -1,10 +1,3 @@
-// One continuous voyage. Each entry visits a moment in a repeating sky.
-const skies = [
-  ["#06171c","#14353c","#497074","#ffdfa0","#ed8845","#ffb655","#081b21"],
-  ["#1c1721","#492937","#af6751","#ffedbc","#f69b51","#ffc16c","#291823"],
-  ["#090f20","#162c4d","#536789","#fffbe2","#8cbad9","#b4d9f9","#0b172a"]
-];
-const portrait = matchMedia("(max-width:760px) and (orientation:portrait), (max-aspect-ratio:9/10)");
 const tau = 2 * Math.PI;
 function random(seed) {
   return () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
@@ -24,16 +17,6 @@ function line(c, color, width, ...coords) {
   c.strokeStyle = color;
   c.lineWidth = width;
   c.stroke();
-}
-function dot(c,x,y,r,tint) {
-  c.fillStyle = tint;
-  c.beginPath();
-  c.arc(x,y,r,0,tau);
-  c.fill();
-}
-function gradient(g, ...stops) {
-  stops.forEach(([at,tint]) => g.addColorStop(at,tint));
-  return g;
 }
 function drawShip(c, dark, gold) {
   c.save();
@@ -98,177 +81,155 @@ function drawShip(c, dark, gold) {
   c.restore();
 }
 
-function landscape(w,h,dpr,index) {
-  const [base,sky,haze,light,rim,gold,dark]=skies[index%skies.length];
-  const small=portrait.matches;
-  const rng=random(439);
-  const x=w*(small?.5:.744);
-  const r=small? Math.min(.252*w,.139*h) : Math.min(w*.179,h*.282);
-  const y=h*(small?.256:.425);
-  const water=y+r*.83;
-  const c=canvas(w,h,dpr);
-  c.fillStyle=gradient(c.createLinearGradient(0,0,0,h),[0,base],[water*.7/h,sky],[water/h,haze],[1,base]);
-  c.fillRect(0,0,w,h);
-  const glow=gradient(c.createRadialGradient(x,y,0,x,y,r*2.1),[0,rim+"b0"],[.48,rim+"53"],[.62,rim+"1a"],[1,rim+"00"]);
-  c.fillStyle=glow;c.fillRect(0,0,w,h);
-  for(let i=0;i<w*h/1650;i++){
-    const px=rng()*w,py=rng()*water;
-    c.globalAlpha=.08+rng()*.64;
-    dot(c,px,py,rng()**4*1.2+.3,light);
-  }
-  c.globalAlpha=1;
-  for(const radius of [1.07,1.098,1.31]){
-    c.strokeStyle=light+(radius>1.1?"34":"6c");c.lineWidth=.65;
-    c.beginPath();c.arc(x,y,r*radius,0,tau);c.stroke();
-  }
-  for(let i=0;i<180;i++){
-    const a=i/180*tau,co=Math.cos(a),si=Math.sin(a),l=i%5===0?1.14:1.114;
-    line(c,light+"70",.65,x+r*1.098*co,y+r*1.098*si,x+r*l*co,y+r*l*si);
-  }
-  dot(c,x,y,r,gradient(c.createLinearGradient(0,y-r,0,y+r),[0,light],[.49,gold],[1,rim]));
-  c.save();
-  c.clip();
-  for(let j=0;j<r*50;j++){
-    const a=rng()*tau,t=Math.sqrt(rng())*r;
-    c.fillStyle=rng()>.7?light+"52":dark+"1e";
-    c.fillRect(x+Math.cos(a)*t,y+Math.sin(a)*t,rng()**5*7+.4,rng()*.85);
-  }
-  c.restore();
-  // Long filaments of engraved cloud, broken at the edges.
-  for(let i=0;i<36;i++){
-    const bx=x+(rng()-.5)*r*3.7,by=y+(rng()-.36)*r*1.34;
-    const len=(.15+rng()**2)*r;
-    for(let j=0;j<16;j++){
-      const dx=rng()-.5;
-      c.fillStyle=(i%3?sky:light)+"22";
-      c.fillRect(bx+dx*len,by+(rng()-.5)*len*.06,rng()*len*.6,.4+rng());
-    }
-  }
-  // Distant coasts descend into a channel of open sea.
-  for(let k=0;k<4;k++){
-    c.fillStyle=[haze+"af",sky+"b0",sky,dark][k];
-    c.beginPath(); c.moveTo(0,water);
-    for(let px=0;px<=w+2;px+=2){
-      const u=(px-x)/r;
-      const edge=Math.max(0,Math.abs(u+.07)-.27-k*.225);
-      const rock=Math.sin(u*5+k*2.3)*.072+Math.cos(u*13+k)*.025+Math.sin(u*29)*.009;
-      const height=Math.min(1,edge)*(.28+.14*Math.cos(u*2+k)+rock+rng()*.016);
-      c.lineTo(px,water-r*height);
-    }
-    c.lineTo(w,water+1);c.closePath();c.fill();
-  }
-  c.fillStyle=gradient(c.createLinearGradient(0,water,0,h),[0,sky],[.45,dark],[1,base]);
-  c.fillRect(0,water,w,h-water);
-  line(c,light+"ac",1,x-r*.87,water,x+r*.87,water);
-  const sparks=[];
-  for(let i=0;i<6800;i++){
-    const depth=rng()**1.55;
-    const py=water+depth*(h-water);
-    const dx=(rng()-.5)*(1.42+depth)*r;
-    const len=(.003+rng()**3*.082)*r*(.6+depth*2.1);
-    const alpha=Math.exp(-Math.abs(dx)/(r*.22))*(1-depth)*rng()*.92;
-    if(alpha<.045) continue;
-    c.globalAlpha=alpha;
-    c.fillStyle=i%2?gold:light;
-    c.fillRect(x+dx,py,len,.5+rng()*(1+depth*3));
-    if(i%7===0)sparks.push([x+dx,py,len,alpha,i]);
-  }
-  c.globalAlpha=1;
-  // Each contour is a crest. Thin parallel strokes turn a wave into an engraving.
-  for(let k=0;k<42;k++){
-    const d=(k/42)**1.5;
-    const baseLine=water+(h-water)*d;
-    const amp=r*(.002+.09*d);
-    const phase=rng()*tau;
-    for(let j=0;j<5;j++){
-      c.beginPath();
-      for(let px=0;px<=w+4;px+=4){
-        const vx=(px-x)/r;
-        const z=vx*(13-d*8)+phase;
-        const dy=amp*(Math.sin(z*.53)+.5*Math.sin(z)+.18*Math.sin(z*2.4)+.06*Math.sin(z*6)+rng()*.06);
-        c.lineTo(px,baseLine+j*(.45+d*1.9)+dy*(1-j*.048));
-      }
-      c.strokeStyle=j===0?light+"30":j===1?dark+"c0":haze+"40";
-      c.lineWidth=j===1?1+d*2:.6;c.stroke();
-    }
-  }
-  const tint=small?
-    gradient(c.createLinearGradient(0,0,0,h),[0,base+"77"],[.14,base+"00"],[.36,base+"00"],[.51,base+"ef"],[.86,base],[1,base]):
-    gradient(c.createLinearGradient(0,0,w,0),[0,base+"ed"],[.30,base+"da"],[.48,base+"a1"],[.64,base+"00"],[.9,base+"00"],[1,base+"29"]);
-  c.fillStyle=tint;c.fillRect(0,0,w,h);
-  c.fillStyle=gradient(c.createLinearGradient(0,h*.7,0,h),[0,base+"00"],[1,base+"ed"]);
-  c.fillRect(0,h*.7,w,h*.3);
-  // The ship is drawn once into its own high-resolution plate.
-  const size=r*1.6, ship=canvas(size,size*.75,dpr);
-  ship.translate(size*.54,size*.718);
-  ship.scale(size/427,size/427);
-  drawShip(ship,dark,light);
-  return {back:c.canvas,ship:ship.canvas,x,y,r,size,water,light,dark,sparks,small};
+
+function prepare(element) {
+  const width = element.clientWidth, height = element.clientHeight;
+  const ratio = Math.min(devicePixelRatio, 2, 3000 / width);
+  element.width = Math.round(width * ratio);
+  element.height = Math.round(height * ratio);
+  const ctx = element.getContext("2d");
+  ctx.scale(ratio, ratio);
+  return {ctx, width, height, ratio};
 }
 
-export function stage(host){
-  let plate, frame, paused=true, index=0, elapsed=0, last=0, resizeTimer;
-  const front=document.createElement("canvas");
-  const c=front.getContext("2d");
-  function draw(now) {
-    if(!plate) return;
-    if(last) elapsed+=Math.min(60,now-last)/1000;
-    last=now;
-    const {x,y,r,water,size,ship,light,sparks,small}=plate;
-    c.clearRect(0,0,innerWidth,innerHeight);
+export function fitTitle() {
+  // SVG font boxes include leading. Fit the actual capitals to the cover instead.
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.font = "100px Ant,Impact,sans-serif";
+  for (const original of document.querySelectorAll("#cover h1 .type")) {
+    let svg = original;
+    if (original.tagName === "SPAN") {
+      svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const text = document.createElementNS(svg.namespaceURI, "text");
+      text.textContent = original.textContent;
+      svg.append(text);
+      svg.setAttribute("class","type");
+      svg.setAttribute("preserveAspectRatio","none");
+      original.replaceWith(svg);
+    }
+    const m = ctx.measureText(svg.textContent);
+    const width = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    const height = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    if (height) svg.setAttribute("viewBox", [-m.actualBoundingBoxLeft,-m.actualBoundingBoxAscent,width,height].join(" "));
+  }
+}
+
+export function illustratedStage() {
+  let ocean, wall, paper, ink, ship, size;
+  const sea = document.querySelector("#sea canvas");
+  const letters = document.querySelector("#gallery canvas");
+  function resize() {
+    ocean = prepare(sea);
+    wall = prepare(letters);
+    const style = getComputedStyle(document.documentElement);
+    ink = style.getPropertyValue("--ink").trim();
+    paper = style.getPropertyValue("--paper").trim();
+    size = Math.min(ocean.height * 1.025, ocean.width * .83);
+    const surface = canvas(size, size*.74, 2);
+    surface.translate(size*.545,size*.70);
+    surface.scale(size/420,size/420);
+    drawShip(surface,ink,paper);
+    ship=surface.canvas;
+  }
+  resize();
+
+  function voyage(t, scroll, mx, my) {
+    const {ctx:c,width:w,height:h} = ocean;
+    const x=w*.5+Math.sin(t*.42)*w*.011 - mx*size*.025 + scroll*.14*w;
+    const y=h*(w<h ? .61 : .68) + h*.009*Math.sin(t*1.25)+my*h*.012;
+    c.clearRect(0,0,w,h);
+    c.strokeStyle=ink;
+    c.lineWidth=1;
+    // A meridian and two arcs follow the mast.
+    const radius = Math.min(size*.337,h*.43);
+    const cy=y-size*.246;
     c.save();
-    c.translate(x+r*.045*Math.sin(elapsed*.19),water+.009*r*Math.sin(elapsed*1.25));
-    c.rotate(.014*Math.sin(elapsed*.94));
-    c.drawImage(ship,-size*.54,-size*.718,size,size*.75);
+    c.translate(x,cy);
+    c.globalAlpha=.72;
+    c.beginPath();c.arc(0,0,radius,0,tau);c.stroke();
+    c.beginPath();c.arc(0,0,radius*1.045,0,tau);c.stroke();
+    for(let i=0;i<120;i++){
+      c.rotate(tau/120);
+      c.beginPath();c.moveTo(0,radius*1.046);c.lineTo(0,radius*(i%5?1.062:1.102));c.stroke();
+    }
     c.restore();
-    c.fillStyle=light;
-    for(const [sx,sy,len,a,n] of sparks){
-      if(small && sy>innerHeight*.425) continue;
-      const fade=1-(sy-water)/(innerHeight-water);
-      c.globalAlpha=a*fade*(.58+.4*Math.cos(n+elapsed*(n%4+1)));
-      c.fillRect(sx+Math.sin(elapsed*.8+n)*6,sy,len,1.3);
+
+    // Lines share an oscillating crest. The two outer swells fold toward the pointer.
+    const narrow=w<h*1.55, step=narrow?6.1:Math.max(8,w/145);
+    const crest = (u) => {
+      const d=(u-x)/w;
+      const curl=.32+.105*Math.sin(d*18+t*.64)+.091*Math.cos(d*27-t+my*.7)+.073*Math.sin(8*d+t*.71);
+      return y+(1-Math.exp(-d*d*23))*(curl-.66)*h;
+    };
+    c.lineWidth=narrow?.9:1.13;
+    c.beginPath();
+    for(let px=-w*.11;px<w*1.12;px+=step){
+      const u=(px-x)/w;
+      const high=crest(px);
+      const slope=(high-y)/h;
+      c.moveTo(px,high);
+      for(let j=1;j<=30;j++){
+        const v=j/30;
+        const wave=Math.sin(12*u+4*v+t)+.65*Math.sin(18*u-7*v+t*.72)+.63*Math.sin(28*u+4*v-.8*t);
+        const bend=(wave*(.041-.04*slope)+mx*.046)*Math.sin(Math.PI*v)*Math.min(w,2*h);
+        c.lineTo(px+bend,high+(h-high)*v);
+      }
     }
-    c.globalAlpha=1;
-    for(let i=0;i<9;i++){
-      const t=elapsed*.48+i*13.18;
-      const bx=x+r*(i%2?-.96:1.12)+r*.23*Math.sin(t*.28);
-      const by=y-r*(.25+.27*Math.sin(i*18.5))+.05*r*Math.cos(t*.45);
-      const v=r*(.012+.018*(i%4)/3);
-      const wing=(Math.sin(t*4.2)*.48+.31)*v;
+    c.stroke();
+    // Keep the hull on the central crest while it rocks.
+    c.save();
+    c.translate(x,y);
+    c.rotate(Math.sin(t*.88)*.016+mx*.018);
+    c.drawImage(ship,-size*.545,-size*.70,size,size*.74);
+    c.restore();
+    for(let j=0;j<5;j++){
+      const k=t*.32+j*25.6;
+      const bx=x+Math.cos(k*.42+j)*size*.05 + (j>1?1:-1)*size*(.43+.085*(j%3));
+      const by=cy-radius*(.22+Math.sin(k*.56)*.38);
+      const v=size*(.012+j*.0018),wing=(Math.sin(k*5)*.42+.34)*v;
       c.beginPath();c.moveTo(bx-v,by-wing);
-      c.quadraticCurveTo(bx-v*.55,by-wing*.96,bx,by);
-      c.quadraticCurveTo(bx+.42*v,by-wing*.82,bx+v,by-wing-.15*v);
-      c.strokeStyle=i%2?light+"ca":plate.dark;
-      c.lineWidth=Math.max(.7,v*.2);c.stroke();
+      c.quadraticCurveTo(bx-v*.46,by-wing,bx,by);
+      c.quadraticCurveTo(bx+v*.46,by-wing,bx+v,by-wing*1.3);
+      c.stroke();
     }
   }
-  function loop(now){
-    if(now-last>38) draw(now);
-    frame=requestAnimationFrame(loop);
-  }
-  function sync() {
-    cancelAnimationFrame(frame);
-    last=0;
-    if(!paused && !document.hidden) frame=requestAnimationFrame(loop);
-  }
-  function paint(animate=false) {
-    const scale=Math.min(devicePixelRatio||1,2,3200/innerWidth);
-    const old=plate?.back;
-    plate=landscape(innerWidth,innerHeight,scale,index);
-    front.width=plate.back.width;
-    front.height=plate.back.height;
-    c.scale(scale,scale);
-    host.replaceChildren(plate.back,front);
-    if(animate && old) {
-      host.insertBefore(old,front);
-      old.animate({opacity:[1,0]},{duration:275,easing:"ease-out"}).onfinish=()=>old.remove();
+  function typefield(t, position, count, open, word, color, mx, my) {
+    const {ctx:c,width:w,height:h}=wall;
+    if (!w || h<=68) return;
+    c.clearRect(0,0,w,h);
+    const height=h-(Math.min(68,Math.max(42,innerHeight*.068)));
+    const cellH=height/word.length;
+    const cellW=Math.min(w<650 ? w/5.1:w/9.2,cellH*1.26);
+    const columns=Math.ceil(w/cellW/2)+3;
+    // A complete tour always travels an integer number of columns and waves.
+    const laps = position/count;
+    const shift=laps*Math.round(count*.48) + t*.057;
+    const spread=.034+open*.966;
+    const pulse=tau*laps*Math.max(1,Math.round(count/12))+t*.41;
+    c.font="100px Ant,Impact,sans-serif";c.textBaseline="alphabetic";
+    const metrics=[...word].map(v=>c.measureText(v));
+    c.fillStyle=color;
+    for(let col=-columns;col<=columns;col++) {
+      const s=(col-(shift%1))*cellW;
+      const x=w*.5 + s*spread + mx*cellW*.18;
+      if(x<-cellW||x>w+cellW) continue;
+      const a=Math.sin(s*.006+pulse+my*.8);
+      const b=Math.sin(s*.013-pulse);
+      for(let row=0;row<word.length;row++){
+        const f=(row+.5)/word.length;
+        const y=height*f+cellH*.17*(a*(1-2*f)+.41*b)*open;
+        const m=metrics[row];
+        const cap=m.actualBoundingBoxAscent||88;
+        c.save();
+        c.translate(x+cellW*.08*a*Math.sin(f*Math.PI),y);
+        c.rotate(.081*a*open);
+        c.scale((cellW*.69/m.width)*(1+.11*b),cellH*.89/cap*(1-.055*a));
+        c.lineWidth=3;c.strokeStyle="#151210";
+        c.strokeText(word[row],-m.width/2,cap/2);
+        c.fillText(word[row],-m.width/2,cap/2);
+        c.restore();
+      }
     }
-    draw(performance.now());
   }
-  addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>paint(),100)});
-  document.addEventListener("visibilitychange",sync);
-  return {
-    pause(stop){paused=stop;sync()},
-    show(next,animate){index=next;paint(animate)}
-  };
+  return { resize, voyage, typefield };
 }

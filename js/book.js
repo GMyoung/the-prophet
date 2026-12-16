@@ -1,45 +1,63 @@
-export const source = "https://www.kahlilgibran.com/images/The%20Prophet%20Ebook%20by%20Kahlil%20Gibran.pdf";
-const chapters = [
-  [10, "船来时", "The Coming of the Ship"],
-  [19, "论爱", "On Love"],
-  [24, "论婚姻", "On Marriage"],
-  [27, "论孩子", "On Children"],
-  [30, "论给予", "On Giving"],
-  [35, "论饮食", "On Eating and Drinking"],
-  [38, "论工作", "On Work"],
-  [43, "论喜与悲", "On Joy and Sorrow"],
-  [45, "论居所", "On Houses"],
-  [49, "论衣裳", "On Clothes"],
-  [51, "论买与卖", "On Buying and Selling"],
-  [53, "论罪与罚", "On Crime and Punishment"],
-  [60, "论法律", "On Laws"],
-  [63, "论自由", "On Freedom"],
-  [66, "论理性与激情", "On Reason and Passion"],
-  [69, "论痛苦", "On Pain"],
-  [72, "论自知", "On Self-Knowledge"],
-  [74, "论教导", "On Teaching"],
-  [76, "论友谊", "On Friendship"],
-  [78, "论言谈", "On Talking"],
-  [80, "论时间", "On Time"],
-  [82, "论善与恶", "On Good and Evil"],
-  [86, "论祈祷", "On Prayer"],
-  [90, "论欢愉", "On Pleasure"],
-  [94, "论美", "On Beauty"],
-  [98, "论宗教", "On Religion"],
-  [101, "论死亡", "On Death"],
-  [104, "告别", "The Farewell"],
+import { passages } from "./passages.js";
+
+export const experiments = [
+  { id: "the-last-ferry", title: "The Last Ferry" },
+  { id: "the-unseen-seam", title: "The Unseen Seam" },
+  { id: "a-borrowed-day", title: "A Borrowed Day" },
 ];
 
-export function citation(page) {
-  if (!Number.isInteger(page) || page < 10 || page > 121) throw RangeError("Invalid PDF page");
-  const [, zh, en] = chapters.filter(([start]) => page >= start).pop();
-  return { zh, en, url: source + "#page=" + page };
+const descriptions = [
+  "A face emerging from pale paper",
+  "A figure reaching down to touch a ring of water",
+  "Two figures suspended in an embrace",
+  "A reclining figure reaching toward two standing figures",
+  "Two figures reaching toward one another over a landscape",
+  "A figure with open palms in front of flowing water",
+  "A standing figure rising above a kneeling one",
+  "Three figures joined by outstretched arms",
+  "Hands meeting above a reclining figure",
+  "One body rising over another at rest",
+  "Two figures facing away from one another above the hills",
+  "An eye in the palm of a hand encircled by figures",
+];
+
+export const pad = n => String(n).padStart(2, "0");
+export const plates = descriptions.map((alt, i) => ({
+  id: "plate-" + pad(i + 1), title: "Plate " + pad(i + 1), alt,
+  inverted: [5, 8].includes(i + 1),
+}));
+
+export const labels = { passages: "Passages", drawings: "Drawings", experiments: "Experiments" };
+export const singular = { passages: "Passage", drawings: "Drawing", experiments: "Thought experiment" };
+function tag(list, kind) {
+  return list.map((item, i) => ({ ...item, kind, n: i + 1 }));
 }
 
-export function fromHash(entries, hash) {
-  return Math.max(0, entries.findIndex(entry => "#" + entry.id === hash));
+export function sequence(quotes, drawings, notes) {
+  const words = tag(quotes, "passages");
+  const pictures = tag(drawings, "drawings");
+  const thoughts = tag(notes, "experiments");
+  const items = [];
+  // Interleave without a fixed count, so new writing and drawings are never lost.
+  for (let i = 0; i < Math.max(words.length, thoughts.length, pictures.length / 4); i++) {
+    items.push(words[i], pictures[i*4+1], pictures[i*4], thoughts[i], pictures[i*4+2], pictures[i*4+3]);
+  }
+  return items.filter(Boolean);
 }
+export const collection = sequence(passages, plates, experiments);
+export const wrap = (index, count) => ((index % count) + count) % count;
+// The virtual runway spans nine tours. Return to its middle without changing
+// the visible item or the fractional part of the scroll position.
+export function loopShift(position, count) {
+  if (position < 0 || (position >= count*2 && position < count*7)) return 0;
+  return (4 - Math.floor(position/count)) * count;
+}
+export const itemForHash = (hash) => collection.find(item => "#" + item.id === hash);
 
-export function step(index, delta, length) {
-  return ((index + delta) % length + length) % length;
+export function stepIn(list, id, delta) {
+  return list[wrap(list.findIndex(item => item.id === id) + delta, list.length)];
+}
+export function inSection(kind) {
+  if (!kind) return collection;
+  return collection.filter(item => item.kind === kind).sort((a,b) => a.n-b.n);
 }

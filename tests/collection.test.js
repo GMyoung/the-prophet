@@ -1,32 +1,103 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
 import { passages } from "../js/passages.js";
-import { fromHash, step, citation } from "../js/book.js";
+import {
+  collection, experiments, inSection, itemForHash, loopShift,
+  plates, sequence, stepIn, wrap,
+} from "../js/book.js";
+import { formatNote, readNote } from "../js/markdown.js";
 
-test("every passage has an independent, bookmarkable bilingual entry and a source page", () => {
-  assert.ok(passages.length);
-  for (const [index, p] of passages.entries()) {
-    assert.match(p.id, /^[a-z0-9-]+$/);
-    assert.equal(fromHash(passages, "#" + p.id), index);
-    assert.match(p.zh, /\p{Script=Han}/u);
-    assert.match(p.en, /[a-z]/i);
-    assert.equal(new URL(citation(p.page).url).hash, "#page=" + p.page);
+const here = path => new URL("../" + path, import.meta.url);
+
+test("every work has one stable bookmark, including the three original excerpts", () => {
+  assert.equal(new Set(collection.map(x => x.id)).size, collection.length);
+  assert.equal(collection.length, passages.length + plates.length + experiments.length);
+  for (const item of collection) {
+    assert.match(item.id, /^[a-z0-9-]+$/);
+    assert.equal(itemForHash("#" + item.id), item);
+  }
+  assert.equal(itemForHash("#separation").chapter, "The Coming of the Ship");
+  assert.equal(itemForHash("#work").chapter, "On Work");
+  assert.equal(itemForHash("#joy").chapter, "On Joy and Sorrow");
+  assert.equal(itemForHash("#unknown"), undefined);
+});
+
+test("the public collection contains English excerpts and keeps the guide separate", async () => {
+  for (const item of passages) {
+    assert.match(item.en, /[a-z]/i);
+    assert.ok(item.chapter);
+    assert.equal("zh" in item, false);
+  }
+  const publicText = [
+    JSON.stringify(collection),
+    await readFile(here("index.html"), "utf8"),
+    ...await Promise.all(experiments.map(({id}) => readFile(here("experiments/" + id + ".md"), "utf8"))),
+  ].join("\n");
+  assert.doesNotMatch(publicText, /\p{Script=Han}|\.pdf\b/iu);
+});
+
+test("all twelve drawings are in the plate index in book order with local images", async () => {
+  const drawings = inSection("drawings");
+  assert.equal(drawings.length, 12);
+  assert.deepEqual(drawings.map(i => i.id), plates.map(i => i.id));
+  const files = await readdir(here("assets/plates/"));
+  for (const item of drawings) {
+    assert.ok(files.includes(item.id + ".jpg"));
+    assert.ok(item.alt.trim());
   }
 });
 
-test("adding a passage does not break old links or navigation across the ends", () => {
-  const extended = [{id:"additional"}, ...passages];
-  assert.equal(extended[fromHash(extended, "#" + passages[0].id)], passages[0]);
-  assert.equal(fromHash(extended, "#unknown"), 0);
-  assert.equal(step(extended.length-1, 1, extended.length), 0);
-  assert.equal(step(0, -1, extended.length), extended.length-1);
-  assert.equal(step(0, 1, 1), 0);
+test("a partial group of drawings and extra notes survive interleaving", () => {
+  const quotes = passages.slice(0,1);
+  const drawings = plates.slice(0,5);
+  const entries = sequence(quotes, drawings, experiments);
+  const ids = list => list.map(item => item.id).sort();
+  assert.deepEqual(ids(entries), ids([...quotes,...drawings,...experiments]));
+  assert.deepEqual(ids(sequence([],[],experiments)), ids(experiments));
 });
 
-test("the scan's inserted illustrations do not shift chapter attribution", () => {
-  assert.equal(citation(17).en, "The Coming of the Ship");
-  assert.equal(citation(41).zh, "论工作");
-  assert.equal(citation(43).zh, "论喜与悲");
-  assert.equal(citation(121).en, "The Farewell");
-  for (const page of [8, 122, NaN, 10.5]) assert.throws(() => citation(page), RangeError);
+test("previous and next stay within the current section and wrap in both directions", () => {
+  for (const kind of ["","passages","drawings","experiments"]) {
+    const list = inSection(kind);
+    assert.ok(list.length);
+    if (kind) assert.ok(list.every(entry => entry.kind === kind));
+    assert.equal(stepIn(list, list.at(-1).id, 1), list[0]);
+    assert.equal(stepIn(list, list[0].id, -1), list.at(-1));
+  }
+});
+
+test("scroll rebasing preserves the same item and fraction, leaving the cover alone", () => {
+  for (const size of [passages.length, plates.length, collection.length]) {
+    assert.equal(loopShift(-0.5,size),0);
+    for (const position of [0, 0.25, size-0.25, 4*size+0.5, 8*size+0.75, 9*size]) {
+      const next = position + loopShift(position,size);
+      assert.equal(wrap(next,size), wrap(position,size));
+      assert.ok(next >= 2*size && next < 7*size);
+      assert.equal(loopShift(next,size),0);
+    }
+  }
+});
+
+test("every published thought experiment has a local file and a matching title", async () => {
+  const notes = inSection("experiments");
+  assert.ok(notes.length);
+  for (const item of notes) {
+    const raw = await readFile(here("experiments/" + item.id + ".md"), "utf8");
+    assert.ok(formatNote(raw).includes("<h1>" + item.title + "</h1>"));
+  }
+});
+
+test("Markdown preserves formatting without running raw markup or fetching arbitrary paths", async () => {
+  const html = formatNote([
+    "> **Decision**", "", "<script>alert(1)</script>", "",
+    "[bad](javascript:alert(1))", "![pixel](https://example.org/pixel)",
+    "[source](https://example.org/)",
+  ].join("\n"));
+  assert.match(html, /<blockquote>/);
+  assert.match(html, /<strong>Decision<\/strong>/);
+  assert.match(html, /href="https:\/\/example\.org\/"/);
+  assert.doesNotMatch(html, /<script|<img|href="javascript:/i);
+  await assert.rejects(readNote("../index"), /Invalid note/);
+  await assert.rejects(readNote("a%2Fb"), /Invalid note/);
 });
