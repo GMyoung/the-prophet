@@ -1,12 +1,12 @@
 import { scenes, itemForHash, loopShift, sceneFor, distance, restingPosition } from "./book.js";
 import { imageFor, stage } from "./scenes.js";
-import { readNote } from "./markdown.js";
+import { readExcerpt } from "./markdown.js";
 
 const $ = q=>document.querySelector(q);
 const viewer=$("#focus"),piece=$("#piece");
 const reduced=matchMedia("(prefers-reduced-motion:reduce)");
 const total=scenes.length;
-let unit=0,position=total*4,target=position,frame=0,t=0,previous=0;
+let unit=0,layoutWidth=0,position=total*4,target=position,frame=0,t=0,previous=0;
 let paused=reduced.matches, selected=null, request=0, pointer=null;
 let dx=0,dy=0,mx=0,my=0;
 let settle=0,resizeTimer,origin=position,gliding=false;
@@ -43,9 +43,16 @@ function shift(delta){
   move(Math.round(target)+delta);
 }
 function measure(){
-  unit=Math.round(Math.max(450,Math.min(1120,innerHeight*.94)));
+  // Mobile browser controls change the height mid-swipe. Keep the current
+  // scroll distance until a new width is available, e.g. on rotation.
+  const old=unit;
+  if(!unit||layoutWidth!==innerWidth||!matchMedia("(pointer:coarse)").matches)
+    unit=Math.round(Math.max(450,Math.min(1120,innerHeight*.94)));
+  layoutWidth=innerWidth;
   $("#distance").style.height=(total*unit*9+innerHeight)+"px";
-  view.resize();move(target,true);
+  view.resize();
+  if(unit!==old)move(target,true);
+  else wake();
 }
 // Native wheel and touch inertia stay in charge. Only move the scroll origin
 // by whole voyages, and only after the scrolling gesture has come to rest.
@@ -108,11 +115,11 @@ function openItem(item){
     const figure=document.createElement("figure"),quote=document.createElement("blockquote");
     const source=document.createElement("figcaption");
     quote.textContent=item.en;
-    source.textContent=item.chapter+" — Kahlil Gibran";
+    source.textContent=item.chapter;
     figure.append(quote,source);piece.append(figure);
   }else{
     const article=document.createElement("article");article.textContent=item.title;piece.append(article);
-    readNote(item.id).then(html=>{
+    readExcerpt(item.id).then(html=>{
       if(request===generation)article.innerHTML=html;
     }).catch(()=>{
       if(request!==generation)return;

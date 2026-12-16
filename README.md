@@ -2,25 +2,32 @@
 
 [Open the collection](https://gmyoung.github.io/the-prophet/)
 
-A ship, three passages and twelve drawings by Kahlil Gibran. Three new pieces of writing sit alongside them. *The Last Ferry*, *The Unseen Seam* and *A Borrowed Day* were written independently for this site.
+Six English selections and twelve drawings from Kahlil Gibran’s *The Prophet*. The folios below follow the printed page numbers. The last column identifies the corresponding pages in the Kahlil Gibran Collective scan.
+
+| Selection | Printed page | Scan page |
+| --- | --- | --- |
+| [The Coming of the Ship](https://gmyoung.github.io/the-prophet/#separation) | 13 | 17 |
+| [On Children](excerpts/on-children.md) | 21 | 27 |
+| [On Self-Knowledge](https://gmyoung.github.io/the-prophet/#self-knowledge) | 63 | 73 |
+| [On Friendship](excerpts/on-friendship.md) | 67 | 77 |
+| [On Joy and Sorrow](https://gmyoung.github.io/the-prophet/#joy) | 35 | 43 |
+| [On Time](excerpts/on-time.md) | 70 | 80 |
 
 Scroll in either direction. The last scene leads back to the ship. Use the arrow keys, swipe or use the arrow on the water to continue. Select a drawing, a passage or a title to open it and share its address. Close it to return to the same view. The compass returns to the ship. The pause button stops motion, and reduced motion is respected.
 
 ## How it moves
 
-- [js/book.js](js/book.js) pairs each passage and original essay with a drawing and arranges the remaining drawings in pairs. The ship is part of every cycle.
+- [js/book.js](js/book.js) pairs each selection with a drawing and arranges the remaining drawings in pairs. The ship is part of every cycle.
 - [js/reader.js](js/reader.js) follows the native scroll position. The page can change scroll origin by a whole number of cycles without changing the scene.
 - [js/sea.js](js/sea.js) draws the sky, coastline, waves and reflections. [js/ship.js](js/ship.js) draws the ship. The pitch of the hull follows the water at the bow and stern.
-- [js/scenes.js](js/scenes.js) moves text, artwork, folds and lines with the scroll position and pointer. The covers and readings use the same horizon.
+- [js/scenes.js](js/scenes.js) moves text, artwork, folds and lines with the scroll position and pointer. The cover and readings use the same horizon.
 
 ## Add a piece
 
-- Add an English passage to [js/passages.js](js/passages.js) with a unique `id`, its `chapter` and the excerpt in `en`. Keep existing IDs intact for saved links.
-- Write a UTF-8 file in [experiments/](experiments/) with one `# Title` heading. Register the filename without its extension as `id` and its heading as `title` in [js/book.js](js/book.js). Use lowercase letters, digits and hyphens. [The Last Ferry](experiments/the-last-ferry.md) is an example.
-- Headings, emphasis, lists, block quotes and HTTP(S) links work. Raw HTML and image embeds are disabled. Only publish writing intended for public access.
-- The twelve plates live in [assets/plates/](assets/plates/). The file numbers follow book order. Each image opens uncropped.
-
-Keep the separate bilingual reading guide outside this repository.
+- Transcribe a complete English sentence in [js/passages.js](js/passages.js) with a unique `id`, the original `chapter`, printed `page` and the quote in `en`. Preserve existing IDs for saved links.
+- For a longer selection use a UTF-8 file in [excerpts/](excerpts/). Use the contents-page heading as the only Markdown heading, followed by consecutive paragraphs exactly as printed. Register `id`, `title` and `page` in the `excerpts` list in [js/passages.js](js/passages.js).
+- Use only Gibran’s original text. Verify punctuation and paragraph boundaries against the scan. Keep commentary and the bilingual guide outside this repository.
+- The twelve plates live in [assets/plates/](assets/plates/). File numbers follow book order. Each image opens uncropped.
 
 ## Preview and publish
 
@@ -28,6 +35,6 @@ Run `py -m http.server 8778 --bind 127.0.0.1` at the repository root and visit [
 
 ## Credits
 
-The text and plates come from the Kahlil Gibran Collective edition of Kahlil Gibran’s *The Prophet* (1923). The first excerpt begins partway through a sentence and capitalizes its first word. The moving sea, ship and letterforms are drawn here in Canvas. The changing perspective, masks and kinetic typography take inspiration from [Antoine Wodniack](https://wodniack.dev/).
+The text and plates come from the Kahlil Gibran Collective edition of Kahlil Gibran’s *The Prophet* (1923). The moving sea, ship and letterforms are drawn here in Canvas. The changing perspective, masks and kinetic typography take inspiration from [Antoine Wodniack](https://wodniack.dev/).
 
 Bundled locally under their respective licenses are [Anton](assets/anton-LICENSE.txt), [IBM Plex Mono](assets/ibm-plex-mono-LICENSE.txt), [Cormorant Garamond](assets/Cormorant-OFL.txt) and [markdown-it 15.1.0](assets/vendor/LICENSE).

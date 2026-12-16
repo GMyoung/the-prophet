@@ -1,18 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
-import { passages } from "../js/passages.js";
+import { passages, excerpts } from "../js/passages.js";
 import {
-  collection, compose, distance, experiments, itemForHash, loopShift,
+  collection, compose, distance, itemForHash, loopShift,
   plates, restingPosition, sceneFor, scenes, sequence, wrap,
 } from "../js/book.js";
-import { formatNote, readNote } from "../js/markdown.js";
+import { formatExcerpt, readExcerpt } from "../js/markdown.js";
 
 const here = path => new URL("../" + path, import.meta.url);
 
-test("every work has one stable bookmark, including the three original excerpts", () => {
+test("every published piece has a stable bookmark in the voyage", () => {
   assert.equal(new Set(collection.map(x => x.id)).size, collection.length);
-  assert.equal(collection.length, passages.length + plates.length + experiments.length);
+  assert.equal(collection.length, passages.length + plates.length + excerpts.length);
   for (const item of collection) {
     assert.match(item.id, /^[a-z0-9-]+$/);
     assert.equal(itemForHash("#" + item.id), item);
@@ -21,9 +21,35 @@ test("every work has one stable bookmark, including the three original excerpts"
     assert.ok(scenes[origin].items.includes(item));
   }
   assert.equal(itemForHash("#separation").chapter, "The Coming of the Ship");
-  assert.equal(itemForHash("#work").chapter, "On Work");
+  assert.equal(itemForHash("#self-knowledge").chapter, "On Self-Knowledge");
   assert.equal(itemForHash("#joy").chapter, "On Joy and Sorrow");
   assert.equal(itemForHash("#unknown"), undefined);
+});
+
+test("old links open the new book selections at their original positions", () => {
+  for(const [previous,id,position] of [
+    ["the-last-ferry","on-children",3],
+    ["work","self-knowledge",4],
+    ["the-unseen-seam","on-friendship",6],
+    ["a-borrowed-day","on-time",9],
+  ]) {
+    const item=itemForHash("#"+previous);
+    assert.equal(item,itemForHash("#"+id));
+    assert.equal(sceneFor(item),position);
+    assert.ok(!collection.some(entry=>entry.id===previous));
+  }
+});
+
+test("the three featured sentences retain the complete printed wording",()=>{
+  for(const [id,page,text] of [
+    ["separation",13,"And ever has it been that love knows not its own depth until the hour of separation."],
+    ["self-knowledge",63,"For self is a sea boundless and measureless."],
+    ["joy",35,"Your joy is your sorrow unmasked."],
+  ]){
+    const quote=itemForHash("#"+id);
+    assert.equal(quote.page,page);
+    assert.equal(quote.en,text);
+  }
 });
 
 test("the public collection contains English excerpts and keeps the guide separate", async () => {
@@ -35,7 +61,7 @@ test("the public collection contains English excerpts and keeps the guide separa
   const publicText = [
     JSON.stringify(collection),
     await readFile(here("index.html"), "utf8"),
-    ...await Promise.all(experiments.map(({id}) => readFile(here("experiments/" + id + ".md"), "utf8"))),
+    ...await Promise.all(excerpts.map(({id}) => readFile(here("excerpts/" + id + ".md"), "utf8"))),
   ].join("\n");
   assert.doesNotMatch(publicText, /\p{Script=Han}|\.pdf\b/iu);
 });
@@ -51,13 +77,13 @@ test("all twelve drawings are reachable in the voyage with local images", async 
   }
 });
 
-test("a partial group of drawings and extra notes survive interleaving", () => {
+test("a partial group of drawings and extra excerpts survive interleaving", () => {
   const quotes = passages.slice(0,1);
   const drawings = plates.slice(0,5);
-  const entries = sequence(quotes, drawings, experiments);
+  const entries = sequence(quotes, drawings, excerpts);
   const ids = list => list.map(item => item.id).sort();
-  assert.deepEqual(ids(entries), ids([...quotes,...drawings,...experiments]));
-  assert.deepEqual(ids(sequence([],[],experiments)), ids(experiments));
+  assert.deepEqual(ids(entries), ids([...quotes,...drawings,...excerpts]));
+  assert.deepEqual(ids(sequence([],[],excerpts)), ids(excerpts));
 });
 
 test("scrolling passes the ship in both directions without an end screen", () => {
@@ -71,9 +97,9 @@ test("scrolling passes the ship in both directions without an end screen", () =>
   assert.ok(scenes.slice(1).every(s=>s.items.length>0));
 });
 
-test("new writing without companion art remains individually readable", () => {
-  const route=compose(passages,[],experiments);
-  assert.equal(route.length,1+passages.length+experiments.length);
+test("new excerpts without companion art remain individually readable", () => {
+  const route=compose(passages,[],excerpts);
+  assert.equal(route.length,1+passages.length+excerpts.length);
   assert.ok(route.slice(1).every(s=>s.items.length===1));
 });
 
@@ -95,17 +121,31 @@ test("scroll rebasing preserves the same item and fraction, leaving the cover al
   }
 });
 
-test("every published thought experiment has a local file and a matching title", async () => {
-  const notes = collection.filter(x=>x.kind==="experiments");
-  assert.ok(notes.length);
-  for (const item of notes) {
-    const raw = await readFile(here("experiments/" + item.id + ".md"), "utf8");
-    assert.ok(formatNote(raw).includes("<h1>" + item.title + "</h1>"));
+test("chapter readings contain only a book heading and its source paragraphs", async () => {
+  const files = await readdir(here("excerpts/"));
+  assert.deepEqual(files.filter(x=>x.endsWith(".md")).sort(),excerpts.map(x=>x.id+".md").sort());
+  for (const item of excerpts) {
+    const raw=await readFile(here("excerpts/" + item.id + ".md"),"utf8");
+    assert.ok(item.page>0);
+    assert.ok(formatExcerpt(raw).startsWith("<h1>"+item.title+"</h1>"));
+    assert.match(formatExcerpt(raw),/^<h1>[^<]+<\/h1>\s*(?:<p>[^<]+<\/p>\s*)+$/);
+  }
+  for(const [id,page,count,opening,closing] of [
+    ["on-children",21,4,"Your children are not your children.","And though they are with you yet they belong not to you."],
+    ["on-friendship",67,7,"And let your best be for your friend.","For in the dew of little things the heart finds its morning and is refreshed."],
+    ["on-time",70,6,"You would measure time the measureless and the immeasurable.","And that that which sings and contemplates in you is still dwelling within the bounds of that first moment which scattered the stars into space."],
+  ]){
+    assert.equal(itemForHash("#"+id).page,page);
+    const raw=await readFile(here("excerpts/"+id+".md"),"utf8");
+    const paragraphs=raw.trim().split(/\r?\n\s*\r?\n/).slice(1);
+    assert.equal(paragraphs.length,count);
+    assert.equal(paragraphs[0],opening);
+    assert.equal(paragraphs.at(-1),closing);
   }
 });
 
 test("Markdown preserves formatting without running raw markup or fetching arbitrary paths", async () => {
-  const html = formatNote([
+  const html = formatExcerpt([
     "> **Decision**", "", "<script>alert(1)</script>", "",
     "[bad](javascript:alert(1))", "![pixel](https://example.org/pixel)",
     "[source](https://example.org/)",
@@ -114,6 +154,6 @@ test("Markdown preserves formatting without running raw markup or fetching arbit
   assert.match(html, /<strong>Decision<\/strong>/);
   assert.match(html, /href="https:\/\/example\.org\/"/);
   assert.doesNotMatch(html, /<script|<img|href="javascript:/i);
-  await assert.rejects(readNote("../index"), /Invalid note/);
-  await assert.rejects(readNote("a%2Fb"), /Invalid note/);
+  await assert.rejects(readExcerpt("../index"), /Invalid excerpt/);
+  await assert.rejects(readExcerpt("a%2Fb"), /Invalid excerpt/);
 });

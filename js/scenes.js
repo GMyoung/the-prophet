@@ -7,8 +7,8 @@ const tau=Math.PI*2;
 const {sin,cos,abs,min,max,round}=Math;
 // Optional words per line and italic line indices. Copy lives only in the book.
 const directions={
-  separation:[[3,3,3,2],[1,3]],
-  work:[[1,2,2],[]],
+  separation:[[5,4,3,3,2],[2,4]],
+  "self-knowledge":[[3,2,1,2],[]],
   joy:[[2,3,1],[0,2]],
 };
 
@@ -41,16 +41,23 @@ function fitTitle(){
 }
 function lettering(button,item){
   const copy=item.en||item.title;
-  const [counts,stress]=directions[item.id]||(item.en?[[],[]]:[[2,1],[1]]);
+  const [counts,stress]=directions[item.id]||(item.en?[[],[]]:[[1,1],[1]]);
   const words=copy.split(" ");
   const lines=counts.map(n=>words.splice(0,n).join(" "));
   // Unknown lengths use normal text wrapping instead of an editorial line break.
-  if(lines.join(" ")!==copy||lines.some(line=>line.length>16)){
+  if(lines.join(" ")!==copy||lines.some(line=>line.length>22)){
     button.textContent=copy;button.classList.add("flow");
   }else{
     lines.forEach((line,i)=>{
       const row=document.createElement("span");
-      if(stress.includes(i)){
+      if(item.id==="self-knowledge"){
+        // Animate only the letters already in this line of the printed passage.
+        for (const ch of line) {
+          const glyph=document.createElement("bdi");
+          glyph.textContent=ch;
+          row.append(glyph);
+        }
+      }else if(stress.includes(i)){
         const italic=document.createElement("em");italic.textContent=line;row.append(italic);
       }else row.textContent=line;
       button.append(row," ");
@@ -83,7 +90,8 @@ function mount(scene,open){
   }
   if(art.length===2)el.insertBefore(art[0],art[1]);
   $("#voyage").append(el);
-  return {el,art,text,rows:text?[...text.children]:[]};
+  const rows=text?[...text.children]:[];
+  return {el,art,text,rows,letters:rows.map(row=>[...row.querySelectorAll("bdi")])};
 }
 
 function screenEffects(c,w,h,m,t,d,a,dx,dy){
@@ -105,7 +113,7 @@ function screenEffects(c,w,h,m,t,d,a,dx,dy){
       const l=i%3===0?8:3;
       c.beginPath();c.arc(0,r*.62,l,0,tau);c.fill();
     }
-  }else if(m==="work"){
+  }else if(m==="boundless"){
     const vanY=h*(.116-d*.46+dy*.045);
     c.strokeStyle="#4b46368a";
     c.beginPath();
@@ -120,18 +128,25 @@ function screenEffects(c,w,h,m,t,d,a,dx,dy){
   }else if(m==="love"||m==="joy"){
     const left=m==="love"?.76:.22;
     const rx=w<h*.8?x:w*left;
-    const ry=h*((m==="love"?(w<h*.8?.46:.755):(w<h*.8?.37:.53))+d*.16);
+    const ry=h*((m==="love"?(w<h*.8?.403:.755):(w<h*.8?.35:.53))+d*.16);
     c.strokeStyle=m==="love"?"#ccebe7":"#225680";
     for(let j=0;j<14;j++){
       const f=wrap(j/14+t*.056-d*.58,1);
       c.globalAlpha=a*.56*sin(f*Math.PI);
       arc(rx,ry,f*r*.56,.08+f*.17,sin(t*.21)*.025);
     }
-  }else if(m==="seam"){
+  }else if(m==="friendship"){
     c.strokeStyle="#fbc579";c.lineWidth=1.5;
     c.beginPath();c.setLineDash([8,7]);c.lineDashOffset=-t*8+d*420;
-    c.moveTo(0,h*.69);c.bezierCurveTo(w*.72,h*(.87+d),w*.36,h*.2,w,h*.09+sin(t*.5)*h*.09);c.stroke();
-  }else if(m==="ferry"||m==="time"){
+    if(w<h*.8){
+      c.moveTo(0,h*.33);
+      c.bezierCurveTo(w*.5,h*(.43+d*.19),w*.51,h*.15,w,h*(.12+.045*sin(t*.5)));
+    }else{
+      c.moveTo(0,h*.69);
+      c.bezierCurveTo(w*.72,h*(.87+d),w*.36,h*.2,w,h*.09+sin(t*.5)*h*.09);
+    }
+    c.stroke();
+  }else if(m==="children"||m==="time"){
     const cx=w*(w<h*.8?.49:.27);
     const cy=h*(w<h*.8?.21:.315)-d*h*.16;
     c.strokeStyle=m==="time"?"#ffedc2":"#ac622c";
@@ -145,39 +160,7 @@ function screenEffects(c,w,h,m,t,d,a,dx,dy){
   c.restore();
 }
 
-// Carry the actual word out of its vanishing point. The columns pass one
-// another at different depths before the two drawings come together.
-function movingType(c,w,h,f,t,dx,dy){
-  if(f<.12||f>.88)return;
-  const u=(f-.12)/.76;
-  const extent=sin(Math.PI*u);
-  const cols=w/h<.8?3:6,cell=w/(cols*2-1);
-  const height=h*.74;
-  const depth=.38+extent*.62;
-  c.save();
-  c.font="100px Ant,Impact,sans-serif";
-  const glyphs=[..."WORK"].map(letter=>[letter,c.measureText(letter)]);
-  c.globalAlpha=extent**2.5;
-  c.fillStyle="#0b2e4e";c.strokeStyle="#f0d59d";c.lineWidth=1.3;
-  for(let i=-cols;i<=cols;i++){
-    const q=i/cols;
-    const wave=sin(4*q+t*.62-u*5+dy);
-    const size=depth*(.84+.17*cos(q*3+t*.5+u*tau));
-    for(let j=0;j<glyphs.length;j++){
-      const [ch,m]=glyphs[j];
-      const x=w*(.5+dx*.06)+cell*(i*extent**1.65+.23*wave*(j-1.5));
-      const y=h*(.19+.27*u+dy*.035)+height*((j-1.5)/4)*size+wave*h*.044;
-      c.save();c.translate(x,y);c.rotate(wave*.086);
-      const cap=m.actualBoundingBoxAscent||88;
-      c.scale(size*cell*.76/m.width,size*height*.23/cap);
-      c.strokeText(ch,-m.width/2,cap*.5);c.fillText(ch,-m.width/2,cap*.5);
-      c.restore();
-    }
-  }
-  c.restore();
-}
-
-// A weft of curved threads drifts between the pleated drawings and the seam.
+// A weft of curved threads drifts between the pleated drawings and On Friendship.
 // A touch displaces neighbouring threads, then the disturbance travels outward.
 function threads(c,w,h,f,t,live,dx){
   if(f<=.04||f>=.95)return;
@@ -272,7 +255,7 @@ export function stage(open){
         const side=j?1:-1;
         let x=side*dx*.027*w,y=-d*h*.39+dy*h*.02;
         let s=1+.035*sin(t*.22+i)+d*.19,turn=0;
-        let strength=mode==="work"?.47:mode==="joy"?.67:mode==="seam"?.84:1;
+        let strength=mode==="boundless"?.47:mode==="joy"?.67:mode==="friendship"?.84:1;
         if(mode==="eclipse"){
           x+=side*w*.2*d;
           y=dy*h*.02+side*d*h*.15;
@@ -296,7 +279,7 @@ export function stage(open){
         }else if(mode==="time"){
           s=1+d*.36+max(d,0)**2*4;
           turn=-d*27+sin(t*.24)*2;
-        }else if(mode==="work"){
+        }else if(mode==="boundless"){
           s=1+d*d*1.2;y=-d*h*.35;
         }else if(mode==="love"){
           s=1-d*.44;y+=h*.08*cos(d*4);
@@ -307,7 +290,8 @@ export function stage(open){
         b.style.transform="translate3d("+x+"px,"+y+"px,0) rotate("+turn+"deg) scale("+s+")";
       }
       if(!node.text)continue;
-      node.text.style.opacity=1-ease((away-.15)/(mode==="work"&&d>0?.145:.39));
+      const recede=mode==="boundless"&&d>0;
+      node.text.style.opacity=1-ease((away-(recede?.35:.15))/(recede?.37:.39));
       const travel=d*abs(d)*2.2;
       for(let j=0;j<node.rows.length;j++){
         const line=node.rows[j],sign=j%2?1:-1;
@@ -315,23 +299,29 @@ export function stage(open){
         if(mode==="love"){
           x=travel*(j+1)*w*.26;
           y=travel*h*sign*.075;
-        }else if(mode==="work"){
-          scale=max(.16,1+(j-1)*.18-travel*.98);
-          turn=34+22*d;
-          y=-travel*h*(.42+j*.07)-h*.006*j+(j===0?min(h*.032,w*.018):0);
+        }else if(mode==="boundless"){
+          const swell=ease(d*2.3);
+          scale=(.88+.072*j)*(1+.14*swell);
+          turn=22-24*swell;
+          y=-travel*h*.09;
+          node.letters[j].forEach((glyph,k)=>{
+            const u=k/node.letters[j].length;
+            const wave=sin(t*1.1+u*tau+j*.66+d*6);
+            const lift=swell*(.055*wave-.38*ease((d-.28)*2.6-u*.38));
+            glyph.style.transform="translateY("+lift*h+"px) rotate("+wave*swell*12+"deg)";
+          });
         }else if(mode==="joy"){
           x=sign*travel*w*.85;
           y=-travel*h*.15;
         }else if(mode==="time"){
           x=-travel*w*.4;
           scale=1+travel*.45;
-        }else if(mode==="seam"){
+        }else if(mode==="friendship"){
           x=travel*w*.55*sign;
         }
         line.style.transform="translate3d("+x+"px,"+y+"px,0) rotateX("+turn+"deg) scale("+scale+")";
       }
     }
-    if(!still&&scenes[p].mode==="work")movingType(context,w,h,f,t,dx,dy);
     if(!still&&scenes[p].mode==="pleats")threads(context,w,h,f,t,live,dx);
   }
   return {resize,paint,disturb};

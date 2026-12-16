@@ -1,10 +1,4 @@
-import { passages } from "./passages.js";
-
-export const experiments = [
-  { id: "the-last-ferry", title: "The Last Ferry" },
-  { id: "the-unseen-seam", title: "The Unseen Seam" },
-  { id: "a-borrowed-day", title: "A Borrowed Day" },
-];
+import { passages, excerpts } from "./passages.js";
 
 const descriptions = [
   "A face emerging from pale paper",
@@ -31,12 +25,12 @@ function tag(list, kind) {
   return list.map((item, i) => ({ ...item, kind, n: i + 1 }));
 }
 
-// Each movement shares a horizon with the next. A new passage or note also
+// Each movement shares a horizon with the next. A new passage or chapter also
 // works on its own, without waiting for a matching group of four drawings.
-export function compose(quotes, drawings, notes) {
+export function compose(quotes, drawings, chapters) {
   const words = tag(quotes, "passages");
   const pictures = tag(drawings, "drawings");
-  const thoughts = tag(notes, "experiments");
+  const readings = tag(chapters, "excerpts");
   const scenes = [{mode:"cover", items:[]}];
   function add(mode, ...entries) {
     const items = entries.filter(Boolean);
@@ -44,20 +38,27 @@ export function compose(quotes, drawings, notes) {
     if(items.every(x => x.alt)) mode = items.length === 2 ? mode : "portrait";
     scenes.push({mode,items});
   }
-  for (let i = 0; i < Math.max(words.length, thoughts.length, pictures.length / 4); i++) {
+  for (let i = 0; i < Math.max(words.length, readings.length, pictures.length / 4); i++) {
     const k = i % 3;
     const [a,b,c,d] = pictures.slice(4*i,4*i+4);
-    add(["love","work","joy"][k], words[i], i === 0 ? b : a);
+    add(["love","boundless","joy"][k], words[i], i === 0 ? b : a);
     add(["eclipse","pleats","twin"][k], i === 0 ? a : b, c);
-    add(["ferry","seam","time"][k], thoughts[i], d);
+    add(["children","friendship","time"][k], readings[i], d);
   }
   return scenes;
 }
 export const sequence = (...args) => compose(...args).flatMap(scene => scene.items);
-export const scenes = compose(passages,plates,experiments);
+export const scenes = compose(passages,plates,excerpts);
 export const collection = scenes.flatMap(scene => scene.items);
 export const wrap = (index, count) => ((index % count) + count) % count;
-export const itemForHash = hash => collection.find(item => "#" + item.id === hash);
+// Resolve previously shared links without displaying the retired content.
+const previousLinks = new Map([
+  ["#work", "#self-knowledge"],
+  ["#the-last-ferry", "#on-children"],
+  ["#the-unseen-seam", "#on-friendship"],
+  ["#a-borrowed-day", "#on-time"],
+]);
+export const itemForHash = hash => collection.find(item => "#" + item.id === (previousLinks.get(hash) || hash));
 export const sceneFor = item => scenes.findIndex(scene => scene.items.includes(item));
 export const distance = (from,to,count) => wrap(to-from+count/2,count)-count/2;
 
