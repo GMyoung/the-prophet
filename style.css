@@ -101,4 +101,3 @@ ol i{margin-top:7px; font-size:19px;opacity:.8;line-height:1.24}
   .byline{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-

@@ -119,4 +119,3 @@ window.addEventListener("wheel", e => {
   if (Math.abs(moved) > 43) { latched = true; turn(Math.sign(moved)); }
 }, { passive:true });
 display();
-
