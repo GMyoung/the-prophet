@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07191c">
+  <title>先知 · The Prophet — Kahlil Gibran</title>
+  <meta name="description" content="纪伯伦《先知》中英摘抄。Passages from The Prophet by Kahlil Gibran.">
+  <link rel="icon" href="assets/sun.svg">
+  <link rel="preload" href="assets/roman.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="sky" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="folio">
+    <header>
+      <div class="book">
+        <svg class="seal" viewBox="0 0 46 42" aria-hidden="true"><use href="assets/sun.svg#seal"/></svg>
+        <h1><span lang="en">The Prophet</span><span>先知</span></h1>
+      </div>
+      <div class="actions">
+        <button id="motion" aria-label="暂停画面" title="暂停画面">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M8.5 5v14M15.5 5v14"/><path class="play" d="M7 4l12 8-12 8z"/></svg>
+        </button>
+        <button id="open" aria-haspopup="dialog" aria-controls="index" aria-label="摘抄目录">
+          <svg viewBox="0 0 28 22" aria-hidden="true"><path d="M1 6h26M9 15h18"/></svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <article aria-live="polite" aria-atomic="true">
+        <figure id="leaf">
+          <blockquote><p id="english" lang="en"></p><p id="chinese"></p></blockquote>
+          <figcaption>
+            <a id="source" target="_blank" rel="noopener noreferrer">
+              <span id="chapter"></span><i lang="en" id="origin"></i>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
+            </a>
+          </figcaption>
+        </figure>
+      </article>
+      <noscript>请启用 JavaScript 阅读这本摘抄集。</noscript>
+    </main>
+    <footer>
+      <button id="counter" aria-label="打开摘抄目录" aria-haspopup="dialog">
+        <span id="number"></span><span class="rail"><span></span></span><span id="total"></span>
+      </button>
+      <div class="byline" lang="en">Kahlil Gibran</div>
+      <nav aria-label="翻页">
+        <button id="prev" title="上一句" aria-label="上一句">
+          <svg viewBox="0 0 28 16" aria-hidden="true"><path d="M26 8H2m7-7L2 8l7 7"/></svg>
+        </button>
+        <button id="next" title="下一句" aria-label="下一句">
+          <svg viewBox="0 0 28 16" aria-hidden="true"><path d="M2 8h24M19 1l7 7-7 7"/></svg>
+        </button>
+      </nav>
+    </footer>
+  </div>
+  <dialog id="index" aria-labelledby="indexTitle">
+    <div class="drawer">
+      <div class="index-head">
+        <h2 id="indexTitle">摘抄 <i lang="en">Passages</i></h2>
+        <button id="close" aria-label="关闭目录" autofocus>
+          <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 4l18 18M4 22 22 4"/></svg>
+        </button>
+      </div>
+      <ol></ol>
+    </div>
+  </dialog>
+  <script type="module" src="js/reader.js"></script>
+</body>
+</html>
