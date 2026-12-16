@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { passages } from "../js/passages.js";
 import {
-  collection, experiments, inSection, itemForHash, loopShift,
-  plates, sequence, stepIn, wrap,
+  collection, compose, distance, experiments, itemForHash, loopShift,
+  plates, restingPosition, sceneFor, scenes, sequence, wrap,
 } from "../js/book.js";
 import { formatNote, readNote } from "../js/markdown.js";
 
@@ -16,6 +16,9 @@ test("every work has one stable bookmark, including the three original excerpts"
   for (const item of collection) {
     assert.match(item.id, /^[a-z0-9-]+$/);
     assert.equal(itemForHash("#" + item.id), item);
+    const origin=sceneFor(item);
+    assert.ok(origin>0);
+    assert.ok(scenes[origin].items.includes(item));
   }
   assert.equal(itemForHash("#separation").chapter, "The Coming of the Ship");
   assert.equal(itemForHash("#work").chapter, "On Work");
@@ -37,8 +40,8 @@ test("the public collection contains English excerpts and keeps the guide separa
   assert.doesNotMatch(publicText, /\p{Script=Han}|\.pdf\b/iu);
 });
 
-test("all twelve drawings are in the plate index in book order with local images", async () => {
-  const drawings = inSection("drawings");
+test("all twelve drawings are reachable in the voyage with local images", async () => {
+  const drawings = collection.filter(x=>x.kind==="drawings").sort((a,b)=>a.n-b.n);
   assert.equal(drawings.length, 12);
   assert.deepEqual(drawings.map(i => i.id), plates.map(i => i.id));
   const files = await readdir(here("assets/plates/"));
@@ -57,20 +60,33 @@ test("a partial group of drawings and extra notes survive interleaving", () => {
   assert.deepEqual(ids(sequence([],[],experiments)), ids(experiments));
 });
 
-test("previous and next stay within the current section and wrap in both directions", () => {
-  for (const kind of ["","passages","drawings","experiments"]) {
-    const list = inSection(kind);
-    assert.ok(list.length);
-    if (kind) assert.ok(list.every(entry => entry.kind === kind));
-    assert.equal(stepIn(list, list.at(-1).id, 1), list[0]);
-    assert.equal(stepIn(list, list[0].id, -1), list.at(-1));
-  }
+test("scrolling passes the ship in both directions without an end screen", () => {
+  const count=scenes.length;
+  assert.equal(scenes[0].mode,"cover");
+  assert.equal(scenes.filter(s=>s.mode==="cover").length,1);
+  assert.equal(distance(count-1,0,count),1);
+  assert.equal(distance(0,count-1,count),-1);
+  assert.equal(distance(count-.25,0,count),.25);
+  assert.equal(distance(0,count+.25,count),.25);
+  assert.ok(scenes.slice(1).every(s=>s.items.length>0));
+});
+
+test("new writing without companion art remains individually readable", () => {
+  const route=compose(passages,[],experiments);
+  assert.equal(route.length,1+passages.length+experiments.length);
+  assert.ok(route.slice(1).every(s=>s.items.length===1));
+});
+
+test("a wheel notch advances, a small drift stays put, a long movement can skip ahead",()=>{
+  assert.equal(restingPosition(40,40.12,900),41);
+  assert.equal(restingPosition(40,39.88,900),39);
+  assert.equal(restingPosition(40,40.01,900),40);
+  assert.equal(restingPosition(40,38.2,900),38);
 });
 
 test("scroll rebasing preserves the same item and fraction, leaving the cover alone", () => {
-  for (const size of [passages.length, plates.length, collection.length]) {
-    assert.equal(loopShift(-0.5,size),0);
-    for (const position of [0, 0.25, size-0.25, 4*size+0.5, 8*size+0.75, 9*size]) {
+  for (const size of [scenes.length, scenes.length+1]) {
+    for (const position of [-.5, 0, 0.25, size-0.25, 4*size+0.5, 8*size+0.75, 9*size]) {
       const next = position + loopShift(position,size);
       assert.equal(wrap(next,size), wrap(position,size));
       assert.ok(next >= 2*size && next < 7*size);
@@ -80,7 +96,7 @@ test("scroll rebasing preserves the same item and fraction, leaving the cover al
 });
 
 test("every published thought experiment has a local file and a matching title", async () => {
-  const notes = inSection("experiments");
+  const notes = collection.filter(x=>x.kind==="experiments");
   assert.ok(notes.length);
   for (const item of notes) {
     const raw = await readFile(here("experiments/" + item.id + ".md"), "utf8");

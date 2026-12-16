@@ -1,235 +1,338 @@
-const tau = 2 * Math.PI;
-function random(seed) {
-  return () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
+import { sea, ease, clamp } from "./sea.js";
+import { scenes, wrap, distance } from "./book.js";
+
+const $=q=>document.querySelector(q);
+const svgNS="http://www.w3.org/2000/svg";
+const tau=Math.PI*2;
+const {sin,cos,abs,min,max,round}=Math;
+// Optional words per line and italic line indices. Copy lives only in the book.
+const directions={
+  separation:[[3,3,3,2],[1,3]],
+  work:[[1,2,2],[]],
+  joy:[[2,3,1],[0,2]],
+};
+
+export function imageFor(item){
+  const img=new Image();
+  img.alt=item.alt;
+  if(item.inverted)img.className="reversed";
+  img.decoding="async";
+  img.src="assets/plates/"+item.id+".jpg";
+  return img;
 }
-function canvas(w, h, scale) {
-  const surface = document.createElement("canvas");
-  surface.width = Math.round(w * scale);
-  surface.height = Math.round(h * scale);
-  const c = surface.getContext("2d");
-  c.scale(scale, scale);
-  return c;
+
+function fitTitle(){
+  const ctx=document.createElement("canvas").getContext("2d");
+  ctx.font="100px Ant,Impact,sans-serif";
+  const h=$(".cover h1");
+  for(let el of [...h.children]){
+    const word=el.textContent.toUpperCase();
+    if(el.tagName==="SPAN"){
+      const svg=document.createElementNS(svgNS,"svg");
+      const text=document.createElementNS(svgNS,"text");
+      text.textContent=word;
+      svg.setAttribute("preserveAspectRatio","none");
+      svg.append(text);el.replaceWith(svg);el=svg;
+    }
+    const m=ctx.measureText(word);
+    el.setAttribute("viewBox",[-m.actualBoundingBoxLeft,-m.actualBoundingBoxAscent,
+      m.actualBoundingBoxLeft+m.actualBoundingBoxRight,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent].join(" "));
+  }
 }
-function line(c, color, width, ...coords) {
-  c.beginPath();
-  c.moveTo(coords[0], coords[1]);
-  for (let k = 2; k < coords.length; k += 2) c.lineTo(coords[k], coords[k+1]);
-  c.strokeStyle = color;
-  c.lineWidth = width;
-  c.stroke();
+function lettering(button,item){
+  const copy=item.en||item.title;
+  const [counts,stress]=directions[item.id]||(item.en?[[],[]]:[[2,1],[1]]);
+  const words=copy.split(" ");
+  const lines=counts.map(n=>words.splice(0,n).join(" "));
+  // Unknown lengths use normal text wrapping instead of an editorial line break.
+  if(lines.join(" ")!==copy||lines.some(line=>line.length>16)){
+    button.textContent=copy;button.classList.add("flow");
+  }else{
+    lines.forEach((line,i)=>{
+      const row=document.createElement("span");
+      if(stress.includes(i)){
+        const italic=document.createElement("em");italic.textContent=line;row.append(italic);
+      }else row.textContent=line;
+      button.append(row," ");
+    });
+  }
+  if(!item.en){
+    const svg=document.createElementNS(svgNS,"svg");
+    svg.setAttribute("viewBox","0 0 92 38");svg.setAttribute("aria-hidden","true");
+    const path=document.createElementNS(svgNS,"path");
+    path.setAttribute("d","M1 19H89M72 2Q77 16 89 19Q77 22 72 36");
+    path.setAttribute("stroke","currentColor");path.setAttribute("stroke-width",2);path.setAttribute("fill","none");svg.append(path);
+    button.append(svg);
+  }
 }
-function drawShip(c, dark, gold) {
-  c.save();
-  c.lineJoin="round";
-  const rng=random(77);
-  const rope=(...points) => line(c,dark,.87,...points);
-  const hull = new Path2D("M-160 -38 Q-128 -19 -80 -20 L60 -21 88 -33 136 -34 129 -3 Q115 3 90 4 L-108 3 Q-139 -6 -160 -38Z");
-  c.fillStyle=dark; c.fill(hull);
-  for(let x=-117;x<=117;x+=8){
-    c.fillStyle=gold+(rng()<.4?"a8":"42");
-    c.fillRect(x,-11,3,1.6);
-    if(x>82)c.fillRect(x,-24,3,2);
-  }
-  rope(-212,-60,-109,-20,101,-22,140,-36);
-  rope(-210,-59,-130,-10);
-  rope(-192,-52,-82,-169,10,-220,98,-153,145,-31);
-  rope(-204,-57,10,-212,127,-20);
-  rope(-123,-15,10,-218,64,-18);
-  rope(-150,-37,10,-188,94,-137,178,-47);
-  function sail(path){
-    c.save();
-    const p = new Path2D(path);
-    c.fillStyle=dark; c.fill(p);
-    c.strokeStyle=gold+"9c";c.lineWidth=.8;c.stroke(p);
-    c.clip(p);
-    for(let i=-210;i<180;i+=3.6){
-      c.beginPath();c.moveTo(i,-230);c.quadraticCurveTo(i-35,-81,i-9,0);
-      c.lineWidth=rng()*.85+.15;
-      c.strokeStyle=gold+(rng()>.4?"21":"45");c.stroke();
-    }
-    c.restore();
-  }
-  for(let i=0;i<3;i++){
-    const p=i*27;
-    sail("M"+(-203+p)+" -59 Q"+(-151+p)+" -92 -81 "+(-168+i*8)+" L"+(-169+p)+" -55Z");
-  }
-  for(const [x,height,span,count] of [[-80,179,83,4],[10,225,112,5],[96,157,66,4]]){
-    line(c,dark,3,x,-height,x,-14);
-    for(let j=-3;j<=3;j++) rope(x,-height*.64,x+9*j,-19);
-    for(let y=0;y<18;y++){
-      const dy=height*.63-y*5;
-      const w=1.6*y;
-      if(dy>19)line(c,dark,.55,x-w,-dy,x+w,-dy);
-    }
-    const flag=-height+2;
-    c.fillStyle=dark;
-    c.fill(new Path2D("M"+x+" "+flag+" q-16 -6 -36 2 q13 0 36 5Z"));
-    let y=-height+22;
-    for(let j=0;j<count;j++){
-      const half=span*(.19+.30*(j+1)/count);
-      const h=(height-56)/count*(.68+.53*(j+1)/count);
-      line(c,dark,1.8,x-half-5,y+1,x+half+4,y-2);
-      sail("M"+(x-half+4)+" "+y+" l"+(2*half-6)+" -2 q-6 "+(h*.42)+" 8 "+h+
-        " q"+(-half)+" "+(-h*.35)+" "+(-half*2-12)+" 4 q-5 "+(-h*.5)+" 10 "+(-h-2)+"Z");
-      if(j===1)line(c,dark,3.7,x-7,y-5,x+7,y-5);
-      y+=h+1;
+function mount(scene,open){
+  const el=document.createElement("section");
+  el.className="scene "+scene.mode;
+  const art=[];
+  let text;
+  for(const item of scene.items){
+    const b=document.createElement("button");
+    b.setAttribute("aria-label",item.en||item.alt||item.title);
+    b.onclick=()=>open(item);
+    if(item.alt){
+      b.className="illustration"+(art.length?" second":"");
+      art.push(b);b.append(imageFor(item));el.prepend(b);
+    }else{
+      text=b;b.className=item.en?"verse":"note";lettering(b,item);el.append(b);
     }
   }
-  sail("M106 -97L159 -78 Q150 -66 162 -45L106 -51Z");
-  line(c,dark,2,99,-48,172,-44);
-  line(c,gold+"5f",1.5,-147,-27,-80,-16,68,-17,126,-30);
+  if(art.length===2)el.insertBefore(art[0],art[1]);
+  $("#voyage").append(el);
+  return {el,art,text,rows:text?[...text.children]:[]};
+}
+
+function screenEffects(c,w,h,m,t,d,a,dx,dy){
+  const r=min(w,h);
+  const x=w*(.5+.015*dx), y=h*(.46-.1*d);
+  c.save();c.globalAlpha=a;c.lineWidth=.85;
+  const arc=(x,y,r,ratio=1,angle=0)=>{
+    c.beginPath();c.ellipse(x,y,r,r*ratio,angle,0,tau);c.stroke();
+  };
+  const stroke=(u,v,s,b)=>{c.moveTo(u,v);c.lineTo(s,b)};
+  if(m==="eclipse"||m==="twin"){
+    c.strokeStyle=m==="eclipse"?"#67461e":"#fce8c4";
+    c.translate(x,y);
+    c.rotate(t*.055-d*1.2);
+    for(let k=0;k<4;k++)arc(0,0,r*(.55+.039*k),.58+k*.075,(k-1)*.15);
+    c.fillStyle="#ffe6a2";
+    for(let i=0;i<9;i++){
+      c.rotate(tau/9);
+      const l=i%3===0?8:3;
+      c.beginPath();c.arc(0,r*.62,l,0,tau);c.fill();
+    }
+  }else if(m==="work"){
+    const vanY=h*(.116-d*.46+dy*.045);
+    c.strokeStyle="#4b46368a";
+    c.beginPath();
+    for(let i=-46;i<=46;i++){
+      const u=i*.078;
+      const far=h*(1.8+.16*sin(t*.41));
+      stroke(x,vanY,x+sin(u)*far*max(1,w/h),vanY+cos(u)*far);
+    }
+    c.stroke();
+    c.fillStyle="#f8bb47";c.beginPath();c.arc(x,vanY,r*.064,0,tau);c.fill();
+    c.strokeStyle="#fff2b4";arc(x,vanY,r*.073);
+  }else if(m==="love"||m==="joy"){
+    const left=m==="love"?.76:.22;
+    const rx=w<h*.8?x:w*left;
+    const ry=h*((m==="love"?(w<h*.8?.46:.755):(w<h*.8?.37:.53))+d*.16);
+    c.strokeStyle=m==="love"?"#ccebe7":"#225680";
+    for(let j=0;j<14;j++){
+      const f=wrap(j/14+t*.056-d*.58,1);
+      c.globalAlpha=a*.56*sin(f*Math.PI);
+      arc(rx,ry,f*r*.56,.08+f*.17,sin(t*.21)*.025);
+    }
+  }else if(m==="seam"){
+    c.strokeStyle="#fbc579";c.lineWidth=1.5;
+    c.beginPath();c.setLineDash([8,7]);c.lineDashOffset=-t*8+d*420;
+    c.moveTo(0,h*.69);c.bezierCurveTo(w*.72,h*(.87+d),w*.36,h*.2,w,h*.09+sin(t*.5)*h*.09);c.stroke();
+  }else if(m==="ferry"||m==="time"){
+    const cx=w*(w<h*.8?.49:.27);
+    const cy=h*(w<h*.8?.21:.315)-d*h*.16;
+    c.strokeStyle=m==="time"?"#ffedc2":"#ac622c";
+    for(let j=0;j<3;j++)arc(cx,cy,r*(.206+.012*j+sin(t*.52+j)*.005+d*d*.5));
+    for(let j=0;j<58;j++){
+      const u=j/58*tau+t*.05;
+      c.beginPath();
+      stroke(cx+cos(u)*r*.25,cy+sin(u)*r*.25,cx+cos(u)*r*.257,cy+sin(u)*r*.257);c.stroke();
+    }
+  }
   c.restore();
 }
 
-
-function prepare(element) {
-  const width = element.clientWidth, height = element.clientHeight;
-  const ratio = Math.min(devicePixelRatio, 2, 3000 / width);
-  element.width = Math.round(width * ratio);
-  element.height = Math.round(height * ratio);
-  const ctx = element.getContext("2d");
-  ctx.scale(ratio, ratio);
-  return {ctx, width, height, ratio};
-}
-
-export function fitTitle() {
-  // SVG font boxes include leading. Fit the actual capitals to the cover instead.
-  const ctx = document.createElement("canvas").getContext("2d");
-  ctx.font = "100px Ant,Impact,sans-serif";
-  for (const original of document.querySelectorAll("#cover h1 .type")) {
-    let svg = original;
-    if (original.tagName === "SPAN") {
-      svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      const text = document.createElementNS(svg.namespaceURI, "text");
-      text.textContent = original.textContent;
-      svg.append(text);
-      svg.setAttribute("class","type");
-      svg.setAttribute("preserveAspectRatio","none");
-      original.replaceWith(svg);
+// Carry the actual word out of its vanishing point. The columns pass one
+// another at different depths before the two drawings come together.
+function movingType(c,w,h,f,t,dx,dy){
+  if(f<.12||f>.88)return;
+  const u=(f-.12)/.76;
+  const extent=sin(Math.PI*u);
+  const cols=w/h<.8?3:6,cell=w/(cols*2-1);
+  const height=h*.74;
+  const depth=.38+extent*.62;
+  c.save();
+  c.font="100px Ant,Impact,sans-serif";
+  const glyphs=[..."WORK"].map(letter=>[letter,c.measureText(letter)]);
+  c.globalAlpha=extent**2.5;
+  c.fillStyle="#0b2e4e";c.strokeStyle="#f0d59d";c.lineWidth=1.3;
+  for(let i=-cols;i<=cols;i++){
+    const q=i/cols;
+    const wave=sin(4*q+t*.62-u*5+dy);
+    const size=depth*(.84+.17*cos(q*3+t*.5+u*tau));
+    for(let j=0;j<glyphs.length;j++){
+      const [ch,m]=glyphs[j];
+      const x=w*(.5+dx*.06)+cell*(i*extent**1.65+.23*wave*(j-1.5));
+      const y=h*(.19+.27*u+dy*.035)+height*((j-1.5)/4)*size+wave*h*.044;
+      c.save();c.translate(x,y);c.rotate(wave*.086);
+      const cap=m.actualBoundingBoxAscent||88;
+      c.scale(size*cell*.76/m.width,size*height*.23/cap);
+      c.strokeText(ch,-m.width/2,cap*.5);c.fillText(ch,-m.width/2,cap*.5);
+      c.restore();
     }
-    const m = ctx.measureText(svg.textContent);
-    const width = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
-    const height = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
-    if (height) svg.setAttribute("viewBox", [-m.actualBoundingBoxLeft,-m.actualBoundingBoxAscent,width,height].join(" "));
   }
+  c.restore();
 }
 
-export function illustratedStage() {
-  let ocean, wall, paper, ink, ship, size;
-  const sea = document.querySelector("#sea canvas");
-  const letters = document.querySelector("#gallery canvas");
-  function resize() {
-    ocean = prepare(sea);
-    wall = prepare(letters);
-    const style = getComputedStyle(document.documentElement);
-    ink = style.getPropertyValue("--ink").trim();
-    paper = style.getPropertyValue("--paper").trim();
-    size = Math.min(ocean.height * 1.025, ocean.width * .83);
-    const surface = canvas(size, size*.74, 2);
-    surface.translate(size*.545,size*.70);
-    surface.scale(size/420,size/420);
-    drawShip(surface,ink,paper);
-    ship=surface.canvas;
+// A weft of curved threads drifts between the pleated drawings and the seam.
+// A touch displaces neighbouring threads, then the disturbance travels outward.
+function threads(c,w,h,f,t,live,dx){
+  if(f<=.04||f>=.95)return;
+  const open=sin((f-.04)/.91*Math.PI);
+  const step=max(7,w/118);
+  c.save();c.beginPath();c.globalAlpha=open*.8;
+  c.strokeStyle="#f9dfad";c.lineWidth=.85;
+  for(let x=-w*.13;x<w*1.14;x+=step){
+    for(let n=0;n<=34;n++){
+      const v=n/34,y=h*v;
+      const a=t*.78+f*5.3+x/w*9;
+      const bend=sin(v*7+a)+.58*sin(v*11-a*1.42)+dx;
+      let px=x+open*w*.065*bend*sin(v*Math.PI);
+      for(const r of live){
+        const age=t-r.t;
+        const dst=Math.hypot(px-r.x,y-r.y)-age*210;
+        px+=open*24*sin(dst*.024)*Math.exp(-dst*dst/13000)*(1-age/1.6);
+      }
+      if(n===0)c.moveTo(px,y);else c.lineTo(px,y);
+    }
+  }
+  c.stroke();c.restore();
+}
+
+// A continuous strip of sea crosses all the scenes. Only the material above
+// the waterline changes its path through space.
+export function stage(open){
+  const ocean=sea();
+  let last=0;
+  const ripples=[];
+  function disturb(x,y,t,strong=false){
+    if(!strong && t-last<.23)return;
+    last=t;
+    ripples.push({x,y,t,strong});
+    if(ripples.length>7)ripples.shift();
+  }
+  const elements=scenes.map((scene,i)=>i?mount(scene,open):{el:$(".cover")});
+  const ornament=document.createElement("canvas");
+  ornament.className="ornament";ornament.setAttribute("aria-hidden","true");
+  $("#voyage").append(ornament);
+  // Place line work in front of the drawings and behind live text.
+  const context=ornament.getContext("2d");
+  const writer=$(".cover p");
+  const title=$(".cover h1");
+  let w,h;
+  function resize(){
+    w=innerWidth;h=innerHeight;
+    const scale=min(2,devicePixelRatio);
+    ornament.width=w*scale;ornament.height=h*scale;
+    context.scale(scale,scale);
+    ocean.resize();
+    fitTitle();
   }
   resize();
-
-  function voyage(t, scroll, mx, my) {
-    const {ctx:c,width:w,height:h} = ocean;
-    const x=w*.5+Math.sin(t*.42)*w*.011 - mx*size*.025 + scroll*.14*w;
-    const y=h*(w<h ? .61 : .68) + h*.009*Math.sin(t*1.25)+my*h*.012;
-    c.clearRect(0,0,w,h);
-    c.strokeStyle=ink;
-    c.lineWidth=1;
-    // A meridian and two arcs follow the mast.
-    const radius = Math.min(size*.337,h*.43);
-    const cy=y-size*.246;
-    c.save();
-    c.translate(x,cy);
-    c.globalAlpha=.72;
-    c.beginPath();c.arc(0,0,radius,0,tau);c.stroke();
-    c.beginPath();c.arc(0,0,radius*1.045,0,tau);c.stroke();
-    for(let i=0;i<120;i++){
-      c.rotate(tau/120);
-      c.beginPath();c.moveTo(0,radius*1.046);c.lineTo(0,radius*(i%5?1.062:1.102));c.stroke();
-    }
-    c.restore();
-
-    // Lines share an oscillating crest. The two outer swells fold toward the pointer.
-    const narrow=w<h*1.55, step=narrow?6.1:Math.max(8,w/145);
-    const crest = (u) => {
-      const d=(u-x)/w;
-      const curl=.32+.105*Math.sin(d*18+t*.64)+.091*Math.cos(d*27-t+my*.7)+.073*Math.sin(8*d+t*.71);
-      return y+(1-Math.exp(-d*d*23))*(curl-.66)*h;
-    };
-    c.lineWidth=narrow?.9:1.13;
-    c.beginPath();
-    for(let px=-w*.11;px<w*1.12;px+=step){
-      const u=(px-x)/w;
-      const high=crest(px);
-      const slope=(high-y)/h;
-      c.moveTo(px,high);
-      for(let j=1;j<=30;j++){
-        const v=j/30;
-        const wave=Math.sin(12*u+4*v+t)+.65*Math.sin(18*u-7*v+t*.72)+.63*Math.sin(28*u+4*v-.8*t);
-        const bend=(wave*(.041-.04*slope)+mx*.046)*Math.sin(Math.PI*v)*Math.min(w,2*h);
-        c.lineTo(px+bend,high+(h-high)*v);
+  function paint(position,t,dx,dy,still){
+    const count=scenes.length;
+    const curr=Math.floor(position);
+    const f=position-curr;
+    const p=wrap(curr,count);
+    const n=wrap(curr+1,count);
+    const active=wrap(round(position),count);
+    const phase=tau*(p+f)/count;
+    const live=still?[]:ripples.filter(pt=>t-pt.t<1.6);
+    ocean.paint(t,scenes[p].mode,scenes[n].mode,f,dx,dy,still?0:sin(phase)*3,live,still);
+    context.clearRect(0,0,w,h);
+    $("#home").style.setProperty("--spin",(position*360/count)+"deg");
+    for(let i=0;i<count;i++){
+      const node=elements[i],el=node.el,mode=scenes[i].mode;
+      const delta=distance(i,position,count);
+      const away=abs(delta);
+      const visible=away<.98;
+      if(el.hidden===visible)el.hidden=!visible;
+      if(!visible)continue;
+      if(el.inert!==(active!==i))el.inert=active!==i;
+      const d=still?0:delta;
+      const alpha=1-ease((away-.24)/.54);
+      if(!i){
+        writer.style.opacity=alpha;
+        writer.style.transform="translateY("+(-d*h*.24)+"px)";
+        for(let j=0;j<2;j++){
+          const side=j===0?-1:1;
+          const child=title.children[j];
+          child.style.opacity=alpha;
+          child.style.transform="translate3d("+(side*d*d*w*.71)+"px,"+(-d*h*.42)+"px,0) rotate("+(side*6*d)+"deg) scale("+(1+d*d*.38)+")";
+        }
+        continue;
+      }
+      const returning=mode==="time"&&d>0;
+      const artAlpha=1-ease((away-.16)/(returning?.32:.68));
+      screenEffects(context,w,h,mode,t,d,artAlpha,dx,dy);
+      for(const [j,b] of node.art.entries()){
+        const side=j?1:-1;
+        let x=side*dx*.027*w,y=-d*h*.39+dy*h*.02;
+        let s=1+.035*sin(t*.22+i)+d*.19,turn=0;
+        let strength=mode==="work"?.47:mode==="joy"?.67:mode==="seam"?.84:1;
+        if(mode==="eclipse"){
+          x+=side*w*.2*d;
+          y=dy*h*.02+side*d*h*.15;
+          s=j?1+d*.74+sin(t*.3)*.044:1-d*.28;
+          turn=side*d*11;
+        }else if(mode==="pleats"){
+          s=1.04+.029*cos(t*.31);
+          y=side*d*h*.53;
+          const folds=14,segments=[];
+          const open=1-ease((away-.08)/.76);
+          for(let k=0;k<folds;k++){
+            const u=k*100/folds;
+            const v=u+100/folds*clamp(open*1.35+sin(t*.39+k*.5)*.23);
+            segments.push(u+"% 0",u+"% 100%",v+"% 100%",v+"% 0");
+          }
+          b.style.clipPath="polygon("+segments.join(",")+")";
+        }else if(mode==="twin"){
+          y+=side*h*(d*.86+.038*sin(t*.47));
+          x+=-side*w*.19*sin(d*3.3);
+          turn=side*(3+d*14);
+        }else if(mode==="time"){
+          s=1+d*.36+max(d,0)**2*4;
+          turn=-d*27+sin(t*.24)*2;
+        }else if(mode==="work"){
+          s=1+d*d*1.2;y=-d*h*.35;
+        }else if(mode==="love"){
+          s=1-d*.44;y+=h*.08*cos(d*4);
+        }else if(mode==="joy"){
+          x+=w*d*.36;
+        }
+        b.style.opacity=artAlpha*strength;
+        b.style.transform="translate3d("+x+"px,"+y+"px,0) rotate("+turn+"deg) scale("+s+")";
+      }
+      if(!node.text)continue;
+      node.text.style.opacity=1-ease((away-.15)/(mode==="work"&&d>0?.145:.39));
+      const travel=d*abs(d)*2.2;
+      for(let j=0;j<node.rows.length;j++){
+        const line=node.rows[j],sign=j%2?1:-1;
+        let x=0,y=-travel*h*(.52+j*.16),turn=0,scale=1;
+        if(mode==="love"){
+          x=travel*(j+1)*w*.26;
+          y=travel*h*sign*.075;
+        }else if(mode==="work"){
+          scale=max(.16,1+(j-1)*.18-travel*.98);
+          turn=34+22*d;
+          y=-travel*h*(.42+j*.07)-h*.006*j+(j===0?min(h*.032,w*.018):0);
+        }else if(mode==="joy"){
+          x=sign*travel*w*.85;
+          y=-travel*h*.15;
+        }else if(mode==="time"){
+          x=-travel*w*.4;
+          scale=1+travel*.45;
+        }else if(mode==="seam"){
+          x=travel*w*.55*sign;
+        }
+        line.style.transform="translate3d("+x+"px,"+y+"px,0) rotateX("+turn+"deg) scale("+scale+")";
       }
     }
-    c.stroke();
-    // Keep the hull on the central crest while it rocks.
-    c.save();
-    c.translate(x,y);
-    c.rotate(Math.sin(t*.88)*.016+mx*.018);
-    c.drawImage(ship,-size*.545,-size*.70,size,size*.74);
-    c.restore();
-    for(let j=0;j<5;j++){
-      const k=t*.32+j*25.6;
-      const bx=x+Math.cos(k*.42+j)*size*.05 + (j>1?1:-1)*size*(.43+.085*(j%3));
-      const by=cy-radius*(.22+Math.sin(k*.56)*.38);
-      const v=size*(.012+j*.0018),wing=(Math.sin(k*5)*.42+.34)*v;
-      c.beginPath();c.moveTo(bx-v,by-wing);
-      c.quadraticCurveTo(bx-v*.46,by-wing,bx,by);
-      c.quadraticCurveTo(bx+v*.46,by-wing,bx+v,by-wing*1.3);
-      c.stroke();
-    }
+    if(!still&&scenes[p].mode==="work")movingType(context,w,h,f,t,dx,dy);
+    if(!still&&scenes[p].mode==="pleats")threads(context,w,h,f,t,live,dx);
   }
-  function typefield(t, position, count, open, word, color, mx, my) {
-    const {ctx:c,width:w,height:h}=wall;
-    if (!w || h<=68) return;
-    c.clearRect(0,0,w,h);
-    const height=h-(Math.min(68,Math.max(42,innerHeight*.068)));
-    const cellH=height/word.length;
-    const cellW=Math.min(w<650 ? w/5.1:w/9.2,cellH*1.26);
-    const columns=Math.ceil(w/cellW/2)+3;
-    // A complete tour always travels an integer number of columns and waves.
-    const laps = position/count;
-    const shift=laps*Math.round(count*.48) + t*.057;
-    const spread=.034+open*.966;
-    const pulse=tau*laps*Math.max(1,Math.round(count/12))+t*.41;
-    c.font="100px Ant,Impact,sans-serif";c.textBaseline="alphabetic";
-    const metrics=[...word].map(v=>c.measureText(v));
-    c.fillStyle=color;
-    for(let col=-columns;col<=columns;col++) {
-      const s=(col-(shift%1))*cellW;
-      const x=w*.5 + s*spread + mx*cellW*.18;
-      if(x<-cellW||x>w+cellW) continue;
-      const a=Math.sin(s*.006+pulse+my*.8);
-      const b=Math.sin(s*.013-pulse);
-      for(let row=0;row<word.length;row++){
-        const f=(row+.5)/word.length;
-        const y=height*f+cellH*.17*(a*(1-2*f)+.41*b)*open;
-        const m=metrics[row];
-        const cap=m.actualBoundingBoxAscent||88;
-        c.save();
-        c.translate(x+cellW*.08*a*Math.sin(f*Math.PI),y);
-        c.rotate(.081*a*open);
-        c.scale((cellW*.69/m.width)*(1+.11*b),cellH*.89/cap*(1-.055*a));
-        c.lineWidth=3;c.strokeStyle="#151210";
-        c.strokeText(word[row],-m.width/2,cap/2);
-        c.fillText(word[row],-m.width/2,cap/2);
-        c.restore();
-      }
-    }
-  }
-  return { resize, voyage, typefield };
+  return {resize,paint,disturb};
 }

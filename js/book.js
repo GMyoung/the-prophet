@@ -27,37 +27,50 @@ export const plates = descriptions.map((alt, i) => ({
   inverted: [5, 8].includes(i + 1),
 }));
 
-export const labels = { passages: "Passages", drawings: "Drawings", experiments: "Experiments" };
-export const singular = { passages: "Passage", drawings: "Drawing", experiments: "Thought experiment" };
 function tag(list, kind) {
   return list.map((item, i) => ({ ...item, kind, n: i + 1 }));
 }
 
-export function sequence(quotes, drawings, notes) {
+// Each movement shares a horizon with the next. A new passage or note also
+// works on its own, without waiting for a matching group of four drawings.
+export function compose(quotes, drawings, notes) {
   const words = tag(quotes, "passages");
   const pictures = tag(drawings, "drawings");
   const thoughts = tag(notes, "experiments");
-  const items = [];
-  // Interleave without a fixed count, so new writing and drawings are never lost.
-  for (let i = 0; i < Math.max(words.length, thoughts.length, pictures.length / 4); i++) {
-    items.push(words[i], pictures[i*4+1], pictures[i*4], thoughts[i], pictures[i*4+2], pictures[i*4+3]);
+  const scenes = [{mode:"cover", items:[]}];
+  function add(mode, ...entries) {
+    const items = entries.filter(Boolean);
+    if(!items.length) return;
+    if(items.every(x => x.alt)) mode = items.length === 2 ? mode : "portrait";
+    scenes.push({mode,items});
   }
-  return items.filter(Boolean);
+  for (let i = 0; i < Math.max(words.length, thoughts.length, pictures.length / 4); i++) {
+    const k = i % 3;
+    const [a,b,c,d] = pictures.slice(4*i,4*i+4);
+    add(["love","work","joy"][k], words[i], i === 0 ? b : a);
+    add(["eclipse","pleats","twin"][k], i === 0 ? a : b, c);
+    add(["ferry","seam","time"][k], thoughts[i], d);
+  }
+  return scenes;
 }
-export const collection = sequence(passages, plates, experiments);
+export const sequence = (...args) => compose(...args).flatMap(scene => scene.items);
+export const scenes = compose(passages,plates,experiments);
+export const collection = scenes.flatMap(scene => scene.items);
 export const wrap = (index, count) => ((index % count) + count) % count;
-// The virtual runway spans nine tours. Return to its middle without changing
-// the visible item or the fractional part of the scroll position.
-export function loopShift(position, count) {
-  if (position < 0 || (position >= count*2 && position < count*7)) return 0;
-  return (4 - Math.floor(position/count)) * count;
-}
-export const itemForHash = (hash) => collection.find(item => "#" + item.id === hash);
+export const itemForHash = hash => collection.find(item => "#" + item.id === hash);
+export const sceneFor = item => scenes.findIndex(scene => scene.items.includes(item));
+export const distance = (from,to,count) => wrap(to-from+count/2,count)-count/2;
 
-export function stepIn(list, id, delta) {
-  return list[wrap(list.findIndex(item => item.id === id) + delta, list.length)];
+// A single wheel notch should be enough to continue in either direction.
+// A tiny trackpad drift should leave the sentence in place.
+export function restingPosition(origin, target, unit) {
+  const delta=target-origin;
+  if(Math.abs(delta)<.5 && Math.abs(delta*unit)>=65)
+    return origin+Math.sign(delta);
+  return Math.round(target);
 }
-export function inSection(kind) {
-  if (!kind) return collection;
-  return collection.filter(item => item.kind === kind).sort((a,b) => a.n-b.n);
+
+export function loopShift(position, count) {
+  if (position >= count*2 && position < count*7) return 0;
+  return (4 - Math.floor(position/count)) * count;
 }

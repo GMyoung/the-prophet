@@ -3,76 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#151210">
+  <meta name="theme-color" content="#f6efdb">
   <title>The Prophet — Kahlil Gibran</title>
-  <meta name="description" content="Passages and original drawings from The Prophet by Kahlil Gibran, alongside a collection of independent thought experiments.">
+  <meta name="description" content="A voyage through Kahlil Gibran’s words and drawings, with three independent pieces of writing.">
   <link rel="icon" href="assets/sun.svg">
   <link rel="preload" href="assets/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/roman.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="travel" aria-hidden="true"></div>
-  <main id="frame">
-    <header>
-      <button id="home" class="square" aria-label="Return to cover" title="Cover">
-        <svg viewBox="0 0 64 64" width="43" fill="currentColor" aria-hidden="true"><path d="M29 4v40H6zm5 4 22 36H34zM5 48h54l-11 11H16z"/></svg>
-      </button>
-      <div class="author">Kahlil Gibran</div>
-      <nav aria-label="Collection">
-        <button data-kind="passages">Passages</button>
-        <button data-kind="drawings">Drawings</button>
-        <button data-kind="experiments">Experiments</button>
-      </nav>
-      <div class="year">1923</div>
-      <button class="square" id="theme" title="Invert colors" aria-label="Invert colors" aria-pressed="false">
-        <svg viewBox="0 0 24 24" width="21" aria-hidden="true"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
-      </button>
-      <button class="square" id="motion" aria-label="Pause motion" title="Pause motion">
-        <svg viewBox="0 0 24 24" width="21" fill="currentColor" aria-hidden="true"><path class="stop" d="M6 4h4v16H6zm8 0h4v16h-4z"/><path class="play" d="M6 3v18l15-9z"/></svg>
-      </button>
-      <button id="index" class="square" title="Index" aria-label="Open index" aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" width="22" fill="currentColor" aria-hidden="true"><path d="M2 2h8v8H2zm12 0h8v8h-8zM2 14h8v8H2zm12 0h8v8h-8z"/></svg>
-      </button>
-    </header>
-    <div id="stage">
-      <section id="cover" aria-label="Cover">
-        <div id="sea"><canvas aria-hidden="true"></canvas></div>
-        <div class="ticker" aria-hidden="true"><div></div></div>
-        <h1 aria-label="The Prophet">
-          <span class="type">THE</span>
-          <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><path d="M50 0C55 40 60 45 100 50C60 55 55 60 50 100C45 60 40 55 0 50C40 45 45 40 50 0Z"/></svg>
-          <span class="type">PROPHET</span>
-        </h1>
-        <button id="enter" aria-label="Scroll to collection"><span>Scroll</span><span class="rule"></span><svg width="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 0v18m-8-8 8 8 8-8"/></svg></button>
-      </section>
-      <section id="gallery" aria-label="Showcase" inert>
-        <canvas aria-hidden="true"></canvas>
-        <div class="track"></div>
-        <footer>
-          <button id="all">All works</button>
-          <span id="position"></span>
-          <div class="progress"></div>
-          <button class="arrow" id="prev" aria-label="Previous item">←</button>
-          <button class="arrow" id="next" aria-label="Next item">→</button>
-        </footer>
+  <div id="distance" aria-hidden="true"></div>
+  <main>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div id="voyage">
+      <section class="scene cover">
+        <p>Kahlil Gibran</p>
+        <h1 aria-label="The Prophet"><span>The</span> <span>Prophet</span></h1>
       </section>
     </div>
+    <canvas id="ocean" aria-hidden="true"></canvas>
+    <div id="paper" aria-hidden="true"></div>
+    <button id="home" aria-label="Return to the ship">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="16.5" fill="none" stroke="currentColor" stroke-width=".8"/>
+        <path d="M24 0 27 21 48 24 27 27 24 48 21 27 0 24 21 21Z"/>
+        <path d="M11 11 24 21 37 11 27 24 37 37 24 27 11 37 21 24Z"/>
+        <circle cx="24" cy="24" r="2.8" fill="var(--sky)"/>
+      </svg>
+    </button>
+    <button id="motion" aria-label="Pause motion">
+      <svg viewBox="0 0 30 30" aria-hidden="true">
+        <path class="stop" d="M9 6h3v18H9zm9 0h3v18h-3z"/>
+        <path class="play" d="M9 5v20l15-10z"/>
+      </svg>
+    </button>
+    <button id="forward" aria-label="Continue">
+      <svg viewBox="0 0 30 52" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M15 1v47M3 34q10 5 12 15 2-10 12-15"/>
+      </svg>
+    </button>
   </main>
-  <dialog id="focus" aria-labelledby="label">
-    <div class="bar">
-      <span id="label"></span>
-      <button class="arrow" id="before" aria-label="Previous item">←</button>
-      <button class="arrow" id="after" aria-label="Next item">→</button>
-      <button class="close" aria-label="Close">×</button>
-    </div>
+  <dialog id="focus">
+    <button id="close" aria-label="Close"><svg viewBox="0 0 30 30" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5l20 20M5 25 25 5"/></svg></button>
     <div id="piece" tabindex="-1"></div>
   </dialog>
-  <dialog id="contents" aria-labelledby="index-title">
-    <div class="bar"><h2 id="index-title">Index</h2><button class="close" aria-label="Close index">×</button></div>
-    <div class="catalogue"></div>
-  </dialog>
-  <noscript>JavaScript is needed to view this collection.</noscript>
+  <noscript>JavaScript is needed to sail.</noscript>
   <script type="module" src="js/reader.js"></script>
 </body>
 </html>
