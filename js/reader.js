@@ -1,4 +1,4 @@
-import { scenes, itemForHash, loopShift, sceneFor, distance, restingPosition } from "./book.js";
+import { scenes, itemForHash, loopShift, sceneFor, sceneForHash, distance, restingPosition } from "./book.js";
 import { imageFor, stage } from "./scenes.js";
 import { readExcerpt } from "./markdown.js";
 
@@ -60,6 +60,8 @@ function rest(){
   if(pointer||viewer.open)return;
   const shift=loopShift(target,total);
   const nearest=restingPosition(origin,target,unit);
+  const linkedScene=sceneForHash(location.hash);
+  if(linkedScene>=0 && distance(nearest,linkedScene,total)!==0)bookmark(null);
   const offset=Math.abs(target-nearest);
   if(shift)position+=shift;
   origin=shift+nearest;
@@ -132,6 +134,12 @@ function openItem(item){
   piece.scrollTop=0;piece.focus({preventScroll:true});
 }
 function route(){
+  const scene=sceneForHash(location.hash);
+  if(scene>=0){
+    if(viewer.open){selected=null;viewer.close()}
+    move(4*total+scene,true);
+    return;
+  }
   const item=itemForHash(location.hash);
   if(!item){if(viewer.open)viewer.close();return}
   move(4*total+sceneFor(item),true);
@@ -146,8 +154,9 @@ viewer.addEventListener("close",()=>{
   if(selected){
     const i=sceneFor(selected);
     move(target+distance(target,i,total),true);
+    bookmark(null);
   }
-  selected=null;bookmark(null);wake();
+  selected=null;wake();
 });
 $("#close").onclick=()=>viewer.close();
 $("#home").onclick=home;
@@ -176,6 +185,6 @@ document.addEventListener("touchend",e=>{
   schedule();
 },{passive:true});
 measure();motion(reduced.matches);
-view.paint(position,0,0,0,paused);
 route();
+view.paint(position,0,0,0,paused);
 document.fonts.ready.then(measure);

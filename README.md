@@ -2,12 +2,13 @@
 
 [Open the collection](https://gmyoung.github.io/the-prophet/)
 
-Six English selections and twelve drawings from Kahlil Gibran’s *The Prophet*. The folios below follow the printed page numbers. The last column identifies the corresponding pages in the Kahlil Gibran Collective scan.
+Seven English selections and twelve drawings from Kahlil Gibran’s *The Prophet*. The folios below follow the printed page numbers. The last column identifies the corresponding pages in the Kahlil Gibran Collective scan.
 
 | Selection | Printed page | Scan page |
 | --- | --- | --- |
 | [The Coming of the Ship](https://gmyoung.github.io/the-prophet/#separation) | 13 | 17 |
 | [On Children](excerpts/on-children.md) | 21 | 27 |
+| [On Giving](https://gmyoung.github.io/the-prophet/#scene/giving) | 23 | 30 |
 | [On Self-Knowledge](https://gmyoung.github.io/the-prophet/#self-knowledge) | 63 | 73 |
 | [On Friendship](excerpts/on-friendship.md) | 67 | 77 |
 | [On Joy and Sorrow](https://gmyoung.github.io/the-prophet/#joy) | 35 | 43 |
@@ -17,7 +18,8 @@ Scroll in either direction. The last scene leads back to the ship. Use the arrow
 
 ## How it moves
 
-- [js/book.js](js/book.js) pairs each selection with a drawing and arranges the remaining drawings in pairs. The ship is part of every cycle.
+- [js/book.js](js/book.js) arranges the drawings and selections. Standalone scenes use `after` to join the sequence without displacing the existing image pairings.
+- [js/giving.js](js/giving.js) follows the italic phrase with a pen stroke and a drop of ink. Use `#scene/giving` to open the animation or `#giving` to read the passage.
 - [js/reader.js](js/reader.js) follows the native scroll position. The page can change scroll origin by a whole number of cycles without changing the scene.
 - [js/sea.js](js/sea.js) draws the sky, coastline, waves and reflections. [js/ship.js](js/ship.js) draws the ship. The pitch of the hull follows the water at the bow and stern.
 - [js/scenes.js](js/scenes.js) moves text, artwork, folds and lines with the scroll position and pointer. The cover and readings use the same horizon.

@@ -1,5 +1,6 @@
 import { sea, ease, clamp } from "./sea.js";
 import { scenes, wrap, distance } from "./book.js";
+import { givingScene } from "./giving.js";
 
 const $=q=>document.querySelector(q);
 const svgNS="http://www.w3.org/2000/svg";
@@ -8,6 +9,7 @@ const {sin,cos,abs,min,max,round}=Math;
 // Optional words per line and italic line indices. Copy lives only in the book.
 const directions={
   separation:[[5,4,3,3,2],[2,4]],
+  giving:[[4,3,4],[1]],
   "self-knowledge":[[3,2,1,2],[]],
   joy:[[2,3,1],[0,2]],
 };
@@ -198,6 +200,8 @@ export function stage(open){
     if(ripples.length>7)ripples.shift();
   }
   const elements=scenes.map((scene,i)=>i?mount(scene,open):{el:$(".cover")});
+  const givingIndex=scenes.findIndex(scene=>scene.mode==="giving");
+  const giving=givingIndex<0 ? null : givingScene(elements[givingIndex]);
   const ornament=document.createElement("canvas");
   ornament.className="ornament";ornament.setAttribute("aria-hidden","true");
   $("#voyage").append(ornament);
@@ -213,6 +217,7 @@ export function stage(open){
     context.scale(scale,scale);
     ocean.resize();
     fitTitle();
+    giving?.resize();
   }
   resize();
   function paint(position,t,dx,dy,still){
@@ -296,7 +301,10 @@ export function stage(open){
       for(let j=0;j<node.rows.length;j++){
         const line=node.rows[j],sign=j%2?1:-1;
         let x=0,y=-travel*h*(.52+j*.16),turn=0,scale=1;
-        if(mode==="love"){
+        if(mode==="giving"){
+          y=-travel*h*(.19+j*.11);
+          scale=1-travel*(j+1)*.052;
+        }else if(mode==="love"){
           x=travel*(j+1)*w*.26;
           y=travel*h*sign*.075;
         }else if(mode==="boundless"){
@@ -322,6 +330,8 @@ export function stage(open){
         line.style.transform="translate3d("+x+"px,"+y+"px,0) rotateX("+turn+"deg) scale("+scale+")";
       }
     }
+    // Measure the underline only once the scene's text is laid out.
+    giving?.paint(t,distance(givingIndex,position,count),still,dx,dy);
     if(!still&&scenes[p].mode==="pleats")threads(context,w,h,f,t,live,dx);
   }
   return {resize,paint,disturb};

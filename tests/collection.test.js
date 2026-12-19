@@ -4,9 +4,10 @@ import { readFile, readdir } from "node:fs/promises";
 import { passages, excerpts } from "../js/passages.js";
 import {
   collection, compose, distance, itemForHash, loopShift,
-  plates, restingPosition, sceneFor, scenes, sequence, wrap,
+  plates, restingPosition, sceneFor, sceneForHash, scenes, sequence, wrap,
 } from "../js/book.js";
 import { formatExcerpt, readExcerpt } from "../js/markdown.js";
+import { inkPhase } from "../js/giving.js";
 
 const here = path => new URL("../" + path, import.meta.url);
 
@@ -26,23 +27,50 @@ test("every published piece has a stable bookmark in the voyage", () => {
   assert.equal(itemForHash("#unknown"), undefined);
 });
 
-test("old links open the new book selections at their original positions", () => {
-  for(const [previous,id,position] of [
-    ["the-last-ferry","on-children",3],
-    ["work","self-knowledge",4],
-    ["the-unseen-seam","on-friendship",6],
-    ["a-borrowed-day","on-time",9],
+test("old links retain the same book selections and companion drawings", () => {
+  for(const [previous,id,plate,position] of [
+    ["the-last-ferry","on-children","plate-04",3],
+    ["work","self-knowledge","plate-05",5],
+    ["the-unseen-seam","on-friendship","plate-08",7],
+    ["a-borrowed-day","on-time","plate-12",10],
   ]) {
     const item=itemForHash("#"+previous);
     assert.equal(item,itemForHash("#"+id));
     assert.equal(sceneFor(item),position);
+    assert.equal(sceneFor(item),sceneFor(itemForHash("#"+plate)));
     assert.ok(!collection.some(entry=>entry.id===previous));
   }
 });
 
-test("the three featured sentences retain the complete printed wording",()=>{
+test("On Giving opens in place between Children and Self-Knowledge, with its own reading link",()=>{
+  const item=itemForHash("#giving");
+  const i=sceneForHash("#scene/giving");
+  assert.equal(item.chapter,"On Giving");
+  assert.equal(sceneFor(item),i);
+  assert.equal(i,sceneFor(itemForHash("#on-children"))+1);
+  assert.equal(i+1,sceneFor(itemForHash("#self-knowledge")));
+  assert.deepEqual(scenes[i].items,[item]);
+  assert.equal(scenes[i].mode,"giving");
+  assert.equal(sceneForHash("#giving"),-1);
+  assert.equal(sceneForHash("#scene/unknown"),-1);
+});
+
+test("ink falls only after the line is written and settles for reduced motion",()=>{
+  assert.ok(inkPhase(.7,false).progress>0 && inkPhase(.7,false).progress<1);
+  const fall=inkPhase(2,false);
+  assert.equal(fall.progress,1);
+  assert.ok(fall.fall>0 && fall.fall<1);
+  assert.equal(fall.rings,0);
+  assert.ok(inkPhase(3,false).rings>0);
+  for(const t of [0,.7,2,3,7,19]) {
+    assert.deepEqual(inkPhase(t,true),{progress:1,fall:0,rings:0});
+  }
+});
+
+test("the featured sentences retain the complete printed wording",()=>{
   for(const [id,page,text] of [
     ["separation",13,"And ever has it been that love knows not its own depth until the hour of separation."],
+    ["giving",23,"It is when you give of yourself that you truly give."],
     ["self-knowledge",63,"For self is a sea boundless and measureless."],
     ["joy",35,"Your joy is your sorrow unmasked."],
   ]){

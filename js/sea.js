@@ -11,6 +11,7 @@ const colors = {
   love:    "071632 244675 f5ecd3 365a8a 122e56 050e27 a6d8eb fac578 .840",
   eclipse: "e4c389 f5dc9c 0d3553 8e9c91 255574 0b2643 f5e5b8 fff2bf .875",
   children:   "f3e8d2 f8d196 1a3652 7ca1a0 24667b 092b49 c1e0cd f99b48 .696",
+  giving:  "fbf1dc ecc9bc 392745 96788d 664d78 272047 fde4cb f1aa55 .737",
   boundless:    "f7e0a5 ffd178 112b48 59879d 104f71 08233b ead39d fff4cc .794",
   pleats:  "9abcbc caddbb 102c48 659699 193e5c 091931 dce5cc fbd891 .892",
   friendship:    "101f38 2f4c60 f0e8ce 50788a 214866 091a2b a1dace ffb469 .739",

@@ -28,7 +28,8 @@ function tag(list, kind) {
 // Each movement shares a horizon with the next. A new passage or chapter also
 // works on its own, without waiting for a matching group of four drawings.
 export function compose(quotes, drawings, chapters) {
-  const words = tag(quotes, "passages");
+  const passages = tag(quotes, "passages");
+  const words = passages.filter(item => !item.scene);
   const pictures = tag(drawings, "drawings");
   const readings = tag(chapters, "excerpts");
   const scenes = [{mode:"cover", items:[]}];
@@ -45,6 +46,11 @@ export function compose(quotes, drawings, chapters) {
     add(["eclipse","pleats","twin"][k], i === 0 ? a : b, c);
     add(["children","friendship","time"][k], readings[i], d);
   }
+  // Standalone passages keep the surrounding text and plate pairings intact.
+  for (const item of passages.filter(entry => entry.scene)) {
+    const anchor=scenes.findIndex(scene=>scene.items.some(x=>x.id===item.after));
+    scenes.splice(anchor<0?scenes.length:anchor+1,0,{mode:item.scene,items:[item]});
+  }
   return scenes;
 }
 export const sequence = (...args) => compose(...args).flatMap(scene => scene.items);
@@ -59,6 +65,10 @@ const previousLinks = new Map([
   ["#a-borrowed-day", "#on-time"],
 ]);
 export const itemForHash = hash => collection.find(item => "#" + item.id === (previousLinks.get(hash) || hash));
+export function sceneForHash(hash) {
+  if (!hash.startsWith("#scene/")) return -1;
+  return sceneFor(itemForHash("#" + hash.slice(7)));
+}
 export const sceneFor = item => scenes.findIndex(scene => scene.items.includes(item));
 export const distance = (from,to,count) => wrap(to-from+count/2,count)-count/2;
 

@@ -5,6 +5,11 @@ export const passages = [
     en: "And ever has it been that love knows not its own depth until the hour of separation.",
   },
   {
+    id: "giving", chapter: "On Giving", page: 23,
+    en: "It is when you give of yourself that you truly give.",
+    scene: "giving", after: "on-children",
+  },
+  {
     id: "self-knowledge", chapter: "On Self-Knowledge", page: 63,
     en: "For self is a sea boundless and measureless.",
   },

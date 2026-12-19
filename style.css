@@ -70,6 +70,13 @@ canvas{width:100%;height:100%;pointer-events:none}
 .verse span,.note span{display:block;white-space:nowrap;transform-origin:left center}
 .verse em,.note em{font-weight:400}
 .love .verse{left:31%;top:43%;font-size:min(5.8vw,9.8vh);line-height:1.02}
+.giving .verse{
+  top:37.5%;width:max-content;text-align:center;line-height:1.08;
+  font-size:min(8.2vw,11.25svh);letter-spacing:-.045em;
+}
+.giving .verse span{transform-origin:center}
+.giving .verse em{display:inline-block;color:#723c73;font-size:1.1em}
+.giving .verse span:last-of-type{margin-top:.23em}
 .boundless .verse{top:46%;font:400 min(8.6vw,11.7vh)/1.1 var(--tall);text-transform:uppercase;letter-spacing:-.015em;text-align:center;perspective:90vh}
 .boundless .verse span{transform-origin:50% 50%}
 .boundless .verse bdi{display:inline-block;white-space:pre}
@@ -125,6 +132,8 @@ article :is(ul,ol){padding-left:1.1em}
   .pleats .second{top:68%}
   .twin .illustration{mask-image:radial-gradient(ellipse closest-side,black 61%,transparent)}
   .love .verse{top:63%;left:50%;font-size:min(9.3vw,6.2svh);text-align:center;text-shadow:0 2px 12px #04153270}
+  .giving .verse{top:38.5%;font-size:min(11.5vw,8.8svh);line-height:1.14}
+  .giving .verse span:last-of-type{margin-top:.22em}
   .joy .verse{font-size:min(11.4vw,8.2vh);top:52%;left:50%;text-align:center}
   .boundless .verse{font-size:min(10.7vw,10.5svh);top:44%}
   .scene .note{left:50%;top:54.5%;text-align:center;font-size:min(13.5vw,8.9svh)}
